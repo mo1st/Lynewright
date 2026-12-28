@@ -1,0 +1,16 @@
+{
+  "projects": {
+    "my-site": {
+      "root": "/srv/lw-rw/my-site",
+      "environment": "production",
+      "writable": false,
+      "writable_paths": [],
+      "data_dirs": [],
+      "test_commands": [],
+      "managed_services": [],
+      "log_source": "spool"
+    }
+  },
+  "deny_globs": ["*.lock"],
+  "deny_paths": []
+}

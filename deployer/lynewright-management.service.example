@@ -1,0 +1,23 @@
+[Unit]
+Description=Lynewright independent management MCP
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/lynewright-management
+ExecStart=/opt/lynewright-management/venv/bin/python -m deployer.management_service --config %h/.config/lynewright-management/management.json
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.config/lynewright-management
+PrivateTmp=true
+RestrictSUIDSGID=true
+MemoryMax=256M
+CPUQuota=25%
+TasksMax=64
+
+[Install]
+WantedBy=default.target

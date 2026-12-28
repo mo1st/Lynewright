@@ -1,0 +1,98 @@
+/* Layer 2 of 4 (tokens → elements → patterns → components).
+ *
+ * The design language applied to plain HTML. Anything rendered in the
+ * dashboard — a new screen, a dialog, a plug-in panel, text produced by a
+ * project — reads correctly before a single class is added.
+ *
+ * Every selector is wrapped in :where(), so it has no weight: any component
+ * class overrides it without a fight, and nothing here needs an exception.
+ * Rules of this layer:
+ *   1. Nothing may burst its box (shrink constraints, wrapping, bounded media).
+ *   2. Things that follow each other get space between them.
+ *   3. One look per element, from tokens only.
+ */
+
+/* 1. Nothing bursts its box ------------------------------------------------ */
+:where(*, *::before, *::after) { box-sizing: border-box; }
+:where(#root) :where(*) { min-width: 0; }
+:where(body) { overflow-wrap: break-word; }
+:where(img, video, canvas, iframe) { max-width: 100%; }
+:where(img, video) { height: auto; }
+:where(svg) { flex: none; }
+:where(button, [role="button"], summary) { max-width: 100%; }
+:where(pre) { max-width: 100%; max-height: 24rem; margin: 0; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3); background: var(--color-surface); color: var(--color-text); font-family: var(--font-mono); font-size: var(--font-size-12); line-height: var(--line-height-normal); tab-size: 2; }
+:where(code, kbd, samp) { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 0.92em; }
+:where(:not(pre) > code) { border-radius: var(--radius-sm); padding: 0.05em 0.3em; background: var(--color-surface); }
+
+/* 2. Text ------------------------------------------------------------------ */
+:where(h1, h2, h3, h4, h5, h6) { margin: 0; color: var(--color-text); font-weight: 650; line-height: var(--line-height-tight); }
+:where(h1) { font-size: var(--font-size-24); }
+:where(h2) { font-size: var(--font-size-20); }
+:where(h3) { font-size: var(--font-size-16); }
+:where(h4, h5, h6) { font-size: var(--font-size-14); }
+:where(p) { margin-block: 0; line-height: var(--line-height-normal); }
+:where(p + p, p + ul, p + ol, ul + p, ol + p, p + pre, pre + p, p + table, table + p) { margin-block-start: var(--space-3); }
+:where(small) { color: var(--color-text-muted); font-size: var(--font-size-12); line-height: var(--line-height-normal); }
+:where(ul, ol) { margin-block: 0; padding-inline-start: var(--space-5); }
+:where(li + li) { margin-block-start: var(--space-1); }
+:where(dl, dd) { margin: 0; }
+:where(dt) { color: var(--color-text-muted); font-size: var(--font-size-13); }
+:where(hr) { width: 100%; height: 0; margin: 0; border: 0; border-block-start: 1px solid var(--color-border); }
+:where(blockquote) { margin: 0; border-inline-start: 2px solid var(--color-border-strong); padding-inline-start: var(--space-3); color: var(--color-text-secondary); }
+
+/* 3. Forms ----------------------------------------------------------------- */
+:where(form) { display: grid; align-content: start; gap: var(--space-4); }
+:where(fieldset) { display: grid; align-content: start; gap: var(--space-3); margin: 0; border: 0; padding: 0; }
+:where(legend) { margin-block-end: var(--space-2); padding: 0; color: var(--color-text); font-size: var(--font-size-13); font-weight: 650; }
+
+/* A label that wraps its control is a field: name above, control below, note under it. */
+:where(label) { color: var(--color-text); font-size: var(--font-size-13); font-weight: 600; line-height: var(--line-height-normal); }
+:where(label:has(> input, > select, > textarea, > span > select)) { display: grid; align-content: start; gap: var(--space-1); }
+:where(label) > :where(small) { font-weight: 400; }
+/* A label that wraps a tick box is a choice: box, then words, on one line. */
+:where(label:has(> input[type="checkbox"], > input[type="radio"])) { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); font-size: var(--font-size-14); font-weight: 400; cursor: pointer; }
+/* A label that sits before its control still keeps a little air. */
+:where(label + input:not([class]), label + select:not([class]), label + textarea:not([class])) { margin-block-start: var(--space-1); }
+
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]), select, textarea) {
+  display: block; width: 100%; max-width: 100%; min-height: 2.5rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+  padding: 0 var(--space-3); background-color: var(--color-surface-raised); color: var(--color-text); font: inherit; font-size: var(--font-size-14); font-weight: 400;
+}
+:where(textarea) { min-height: 6rem; padding-block: var(--space-2); line-height: var(--line-height-normal); resize: vertical; }
+:where(select:not([multiple])) {
+  appearance: none; padding-inline-end: var(--space-8);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 1.05rem) 50%, calc(100% - 0.75rem) 50%; background-size: 0.3rem 0.3rem; background-repeat: no-repeat;
+}
+:where(select[multiple]) { min-height: 6rem; padding-block: var(--space-2); }
+:where(input[type="checkbox"], input[type="radio"]) { flex: none; width: 1.125rem; height: 1.125rem; min-block-size: 0; margin: 0; accent-color: var(--color-accent); }
+:where(input[type="file"]) { max-width: 100%; font-size: var(--font-size-13); }
+:where(input, select, textarea)::placeholder { color: var(--color-text-muted); }
+:where(input, select, textarea, button):disabled { cursor: not-allowed; opacity: 0.56; }
+:where(progress, meter) { max-width: 100%; accent-color: var(--color-info); }
+
+/* 4. Buttons and disclosures ---------------------------------------------- */
+/* The look of a plain <button> is the secondary button; it is defined with the Button component (design-system.module.css). */
+/* Inside a group of fields a button sizes to its label. A whole form decides for itself (a sign-in button fills its card). */
+:where(fieldset) > :where(button) { justify-self: start; }
+:where(summary) { min-height: var(--target-min); align-content: center; color: var(--color-text-secondary); font-size: var(--font-size-14); font-weight: 600; cursor: pointer; }
+:where(details[open] > summary) { margin-block-end: var(--space-2); }
+:where(details) > :where(:not(summary)) + :where(*) { margin-block-start: var(--space-3); }
+
+/* 5. Tables --------------------------------------------------------------- */
+:where(table) { width: 100%; border-collapse: collapse; text-align: start; font-size: var(--font-size-14); }
+:where(th, td) { border-block-end: 1px solid var(--color-border); padding: var(--space-2) var(--space-3); text-align: start; vertical-align: top; }
+:where(th) { color: var(--color-text-muted); font-size: var(--font-size-12); font-weight: 650; }
+:where(tbody tr:last-child) > :where(th, td) { border-block-end: 0; }
+
+/* 6. Media a project produced --------------------------------------------- */
+:where(video) { max-height: 28rem; border-radius: var(--radius-md); background: var(--color-surface); }
+:where(audio) { width: min(100%, 28rem); }
+:where(iframe) { width: 100%; min-height: 24rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-raised); }
+:where(figure) { margin: 0; }
+:where(figcaption) { color: var(--color-text-muted); font-size: var(--font-size-13); }
+
+/* A table cell that holds a name and a note under it: each on its own line, wide enough to read. */
+:where(td, th) > :where(strong:first-child) { display: block; }
+:where(td, th) > :where(strong:first-child + small) { display: block; margin-block-start: var(--space-1); }
+:where(td:has(> strong:first-child + small)) { min-width: 12rem; }

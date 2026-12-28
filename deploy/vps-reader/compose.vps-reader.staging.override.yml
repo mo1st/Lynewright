@@ -1,0 +1,12 @@
+# Staging only (project lynewright-staging). The mcp keeps its normal user 1000:1000 (host uid 100999),
+# which owns the staging reader socket. Never use this file with lynewright.
+services:
+  mcp:
+    environment:
+      LYNEWRIGHT_VPS_READER_SOCKET: /run/lw-vps-reader/reader.sock
+      LYNEWRIGHT_VPS_MODE: readonly
+    volumes:
+      - type: bind
+        source: /run/lw-vps-reader-staging
+        target: /run/lw-vps-reader
+        read_only: true

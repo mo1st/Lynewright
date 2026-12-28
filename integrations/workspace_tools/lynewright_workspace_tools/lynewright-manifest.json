@@ -1,0 +1,318 @@
+{
+  "schema_version": "1.2",
+  "id": "lynewright.integration.workspace-tools-wiki-sections",
+  "name": "Workspace Production Tools",
+  "version": "1.3.0",
+  "type": "native",
+  "lynewright_version": "^0.1.0",
+  "sdk_version": "1.0.0",
+  "requested_capabilities": [
+    "ai:use",
+    "network:use",
+    "media:read",
+    "media:create"
+  ],
+  "contributions": [
+    "services"
+  ],
+  "provides": [
+    {
+      "contract": "lynewright.tools.workspace",
+      "implementation": "lynewright_workspace_tools.provider:WorkspaceTools",
+      "version": "1.3.0",
+      "capabilities": [
+        "encyclopedia_search",
+        "fetch_pages",
+        "generate_json",
+        "generate_files",
+        "write_files",
+        "browser_check",
+        "repair_files",
+        "package_artifacts"
+      ],
+      "invocation": "sdk_scoped",
+      "operation_schemas": {
+        "encyclopedia_search": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "caller_capability": "network:use",
+          "read_only": false,
+          "risk_class": "SAFE_OPERATION",
+          "description": "Search the public English Wikipedia encyclopedia. This is not general web or trend search. Returns real source URLs; report access errors honestly."
+        },
+        "fetch_pages": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "urls": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              }
+            }
+          },
+          "required": [
+            "urls"
+          ],
+          "caller_capability": "network:use",
+          "read_only": false,
+          "risk_class": "SAFE_OPERATION",
+          "description": "Fetch up to eight real public source pages through the guarded HTTP service; return extracted text and source hashes."
+        },
+        "generate_json": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "instructions": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            },
+            "context": {
+              "type": "object"
+            },
+            "schema": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "instructions",
+            "schema"
+          ],
+          "caller_capability": "ai:use",
+          "read_only": false,
+          "risk_class": "SAFE_OPERATION",
+          "description": "Generate and schema-validate a JSON document using the configured AI provider, saving it as managed media. Requires a real configured provider; no fixtures."
+        },
+        "generate_files": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "instructions": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            },
+            "context": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "instructions"
+          ],
+          "caller_capability": "ai:use",
+          "read_only": false,
+          "risk_class": "SAFE_OPERATION",
+          "description": "Generate a self-contained file bundle with the configured AI provider. Suitable for static websites or other text-based files. Returns one immutable ZIP artifact. Do not request this operation to execute generated code."
+        },
+        "write_files": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "files": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "content"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "content": {
+                    "type": "string",
+                    "maxLength": 200000
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "files"
+          ],
+          "caller_capability": "media:create",
+          "read_only": false,
+          "risk_class": "SAFE_OPERATION",
+          "description": "Package supplied complete text files as a verified managed ZIP. This does not generate missing content or prove it works."
+        },
+        "browser_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "artifact_id",
+                  "sha256",
+                  "bytes"
+                ],
+                "properties": {
+                  "artifact_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4000000
+                  }
+                }
+              }
+            },
+            "validator_revision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "entrypoint": {
+              "type": "string",
+              "maxLength": 240
+            }
+          },
+          "required": [
+            "artifacts",
+            "validator_revision"
+          ],
+          "caller_capability": "media:read",
+          "read_only": false,
+          "risk_class": "SAFE_OPERATION",
+          "description": "Use real Chromium through Playwright to check a static file bundle at desktop and mobile widths. Produces hash-bound validation evidence and screenshots. Checks rendering, page errors, failed local resources, overflow, title, visible text and image alt attributes; not a comprehensive visual/a11y audit."
+        },
+        "repair_files": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "artifact_id",
+                  "sha256",
+                  "bytes"
+                ],
+                "properties": {
+                  "artifact_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4000000
+                  }
+                }
+              }
+            },
+            "validation_report": {
+              "type": "object"
+            },
+            "instructions": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            },
+            "context": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "artifacts",
+            "validation_report"
+          ],
+          "caller_capability": "ai:use",
+          "read_only": false,
+          "risk_class": "SAFE_OPERATION",
+          "description": "Generate a replacement file bundle from the exact artifacts and validator evidence using the configured AI provider. Use the bounded correction coordinator to enforce a repair-attempt limit."
+        },
+        "package_artifacts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 24,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "artifact_id",
+                  "sha256",
+                  "bytes"
+                ],
+                "properties": {
+                  "artifact_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2000000000
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 120
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "artifacts"
+          ],
+          "caller_capability": "media:read",
+          "read_only": false,
+          "risk_class": "SAFE_OPERATION",
+          "description": "Verify and package real managed artifacts into one downloadable ZIP. Preserves source bundles and evidence; never claims missing assets were created. Up to 24 artifacts. Files up to 4 MB (7.5 MB in total) are copied into the zip; larger files such as a rendered video are listed in manifest.json by media id, size and digest, so packaging never fails on a large file."
+        }
+      },
+      "execution_timeout_seconds": 150
+    }
+  ]
+}

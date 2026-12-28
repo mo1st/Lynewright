@@ -1,0 +1,15 @@
+# Build from an operator-reviewed API image, then pin the resulting image digest.
+# The deployment worker never pulls or builds this base image itself.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ENV LYNEWRIGHT_RUNNER_MODE=1 PYTHONDONTWRITEBYTECODE=1
+RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin lynewright-runner \
+    && mkdir -p /opt/lynewright \
+    && cp -r /lynewright/backend/app /opt/lynewright/app
+RUN pip install --no-cache-dir playwright==1.64.0
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/lynewright/browsers
+RUN python -m playwright install --with-deps chromium
+COPY runner/runner.py /opt/lynewright/runner.py
+WORKDIR /opt/lynewright
+USER 10001:10001
+ENTRYPOINT ["python", "/opt/lynewright/runner.py"]

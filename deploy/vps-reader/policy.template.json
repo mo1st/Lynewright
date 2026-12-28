@@ -1,0 +1,70 @@
+{
+  "projects": {
+    "lynewright-production": {
+      "root": "/srv/lw-ro/production",
+      "environment": "production",
+      "writable": false,
+      "log_services": [
+        "lynewright_api_1",
+        "lynewright_mcp_1",
+        "lynewright_dashboard_1",
+        "lynewright_executor_1",
+        "lynewright_codex-runner_1"
+      ],
+      "managed_services": [],
+      "test_commands": [],
+      "max_read_bytes": 262144,
+      "max_search_results": 200,
+      "log_source": "spool"
+    },
+    "lynewright-staging": {
+      "root": "/srv/lw-ro/staging",
+      "environment": "staging",
+      "writable": false,
+      "log_services": ["lynewright-staging_api_1", "lynewright-staging_mcp_1", "lynewright-staging_dashboard_1"],
+      "managed_services": [],
+      "test_commands": [],
+      "max_read_bytes": 262144,
+      "max_search_results": 200,
+      "log_source": "spool"
+    },
+    "lynewright-workers": {
+      "root": "/srv/lw-ro/spool/workers",
+      "environment": "production",
+      "writable": false,
+      "log_services": [
+        "lynewright-deployer.service",
+        "lynewright-executor.service",
+        "lynewright-source-builder.service",
+        "lynewright-source-runtime.service",
+        "lynewright-clean-supervisor.service"
+      ],
+      "managed_services": [],
+      "test_commands": [],
+      "max_read_bytes": 65536,
+      "max_search_results": 200,
+      "log_source": "spool"
+    },
+    "validation-fixture": {
+      "root": "/srv/lw-ro/fixture",
+      "environment": "test",
+      "writable": false,
+      "log_services": [],
+      "managed_services": [],
+      "test_commands": [],
+      "max_read_bytes": 4096,
+      "max_search_results": 20,
+      "log_source": "spool"
+    }
+  },
+  "deny_globs": [
+    ".env", ".env.*", "*.pem", "*.key", "*.p12", "id_rsa*", "id_ed25519*",
+    "*secret*", "*token*", "*credential*", ".git/config", "**/.git/config",
+    ".netrc", "*.sqlite3", "*.db", "docker.sock", "podman.sock", "*.sock",
+    "*.mp4", "*.mov", "*.webm", "*.mkv", "*.wav", "*.mp3", "*.m4a", "*.aac", "*.flac"
+  ],
+  "deny_paths": [
+    "/etc", "/root", "/proc", "/sys", "/run", "/var/run", "/home", "/opt",
+    "/srv/lw-ro/spool/raw"
+  ]
+}

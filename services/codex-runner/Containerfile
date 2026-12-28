@@ -1,0 +1,12 @@
+FROM docker.io/library/node:24-bookworm-slim@sha256:9a81c173b244297fb9c8aabf38234786adbd3e698240dbb00cc241a2cc085cc8
+RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN npm install -g @openai/codex@0.160.1 opencode-ai@1.19.6
+# Antigravity CLI from Google's installer (it verifies the binary's SHA-512 from the release manifest).
+COPY agy-install.sh /tmp/agy-install.sh
+RUN bash /tmp/agy-install.sh --dir /usr/local/bin && rm /tmp/agy-install.sh && agy --version
+WORKDIR /runner
+COPY server.py /runner/server.py
+ENV CODEX_HOME=/data/account RUNNER_DATA_DIR=/data HOME=/data
+USER 1000:1000
+EXPOSE 8787
+CMD ["python3", "/runner/server.py"]

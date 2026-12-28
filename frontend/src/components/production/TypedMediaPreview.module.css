@@ -1,0 +1,2 @@
+.failed { display: grid; justify-items: start; gap: var(--space-2); border: 1px solid var(--color-danger); border-radius: var(--radius-md); padding: var(--space-3); background: var(--color-danger-bg); color: var(--color-text); }
+.failed p { margin: 0; overflow-wrap: anywhere; }

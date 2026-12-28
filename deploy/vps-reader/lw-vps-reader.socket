@@ -1,0 +1,15 @@
+[Unit]
+Description=Lynewright read-only VPS reader socket
+
+[Socket]
+ListenStream=/run/lw-vps-reader/reader.sock
+SocketUser=lynewright
+SocketGroup=lynewright
+SocketMode=0600
+DirectoryMode=0755
+Accept=no
+MaxConnections=8
+Service=lw-vps-reader.service
+
+[Install]
+WantedBy=sockets.target

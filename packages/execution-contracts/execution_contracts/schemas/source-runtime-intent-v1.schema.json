@@ -1,0 +1,838 @@
+{
+  "$defs": {
+    "CompanionFile": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "maxLength": 32768,
+          "title": "Content",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 256,
+          "pattern": "^/(?:etc|app)/[A-Za-z0-9_-]+/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "content"
+      ],
+      "title": "CompanionFile",
+      "type": "object"
+    },
+    "CompanionService": {
+      "additionalProperties": false,
+      "properties": {
+        "argv": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Argv",
+          "type": "array"
+        },
+        "cpu_millis": {
+          "default": 500,
+          "maximum": 8000,
+          "minimum": 100,
+          "title": "Cpu Millis",
+          "type": "integer"
+        },
+        "environment": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 32,
+          "title": "Environment",
+          "type": "object"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/CompanionFile"
+          },
+          "maxItems": 8,
+          "title": "Files",
+          "type": "array"
+        },
+        "image": {
+          "maxLength": 2048,
+          "pattern": "^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9/._-]*@sha256:[a-f0-9]{64}$",
+          "title": "Image",
+          "type": "string"
+        },
+        "max_image_bytes": {
+          "default": 536870912,
+          "maximum": 8589934592,
+          "minimum": 1048576,
+          "title": "Max Image Bytes",
+          "type": "integer"
+        },
+        "memory_bytes": {
+          "default": 268435456,
+          "maximum": 8589934592,
+          "minimum": 134217728,
+          "title": "Memory Bytes",
+          "type": "integer"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "pids": {
+          "default": 64,
+          "maximum": 256,
+          "minimum": 16,
+          "title": "Pids",
+          "type": "integer"
+        },
+        "port": {
+          "maximum": 65535,
+          "minimum": 1024,
+          "title": "Port",
+          "type": "integer"
+        },
+        "python": {
+          "default": "python3",
+          "maxLength": 256,
+          "pattern": "^(?:python(?:3(?:\\.[0-9]+)?)?|/(?:usr|opt|app)/(?:[A-Za-z0-9_.-]+/)*python(?:3(?:\\.[0-9]+)?)?)$",
+          "title": "Python",
+          "type": "string"
+        },
+        "temporary_paths": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Temporary Paths",
+          "type": "array"
+        },
+        "user": {
+          "default": "10001:10001",
+          "pattern": "^[0-9]{1,5}:[0-9]{1,5}$",
+          "title": "User",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "image",
+        "port"
+      ],
+      "title": "CompanionService",
+      "type": "object"
+    },
+    "NodeMcpBuildIntent": {
+      "additionalProperties": false,
+      "description": "Fixed-recipe request for a reviewed Node.js MCP HTTP service build.",
+      "properties": {
+        "build_disk_bytes": {
+          "default": 2000000000,
+          "maximum": 10000000000,
+          "minimum": 100000000,
+          "title": "Build Disk Bytes",
+          "type": "integer"
+        },
+        "build_id": {
+          "pattern": "^bld_[a-f0-9]{32}$",
+          "title": "Build Id",
+          "type": "string"
+        },
+        "build_script": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Build Script",
+          "type": "string"
+        },
+        "build_script_policy": {
+          "default": "none",
+          "enum": [
+            "none",
+            "package_script"
+          ],
+          "title": "Build Script Policy",
+          "type": "string"
+        },
+        "build_timeout_seconds": {
+          "default": 900,
+          "maximum": 3600,
+          "minimum": 60,
+          "title": "Build Timeout Seconds",
+          "type": "integer"
+        },
+        "builder_image": {
+          "maxLength": 2048,
+          "pattern": "^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9/._-]*@sha256:[a-f0-9]{64}$",
+          "title": "Builder Image",
+          "type": "string"
+        },
+        "cpu_millis": {
+          "default": 1000,
+          "maximum": 8000,
+          "minimum": 100,
+          "title": "Cpu Millis",
+          "type": "integer"
+        },
+        "credential_binding_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credential Binding Sha256"
+        },
+        "credential_refs": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Credential Refs",
+          "type": "array"
+        },
+        "dependencies": {
+          "$ref": "#/$defs/SourceDependencyBundle"
+        },
+        "egress_profile": {
+          "default": "none",
+          "enum": [
+            "none",
+            "public_http_brokered"
+          ],
+          "title": "Egress Profile",
+          "type": "string"
+        },
+        "entrypoint": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Entrypoint",
+          "type": "string"
+        },
+        "health_path": {
+          "default": "/health",
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Health Path",
+          "type": "string"
+        },
+        "install_scripts_policy": {
+          "const": "ignore",
+          "default": "ignore",
+          "title": "Install Scripts Policy",
+          "type": "string"
+        },
+        "integration_id": {
+          "maxLength": 160,
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+          "title": "Integration Id",
+          "type": "string"
+        },
+        "lockfile_path": {
+          "default": "package-lock.json",
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Lockfile Path",
+          "type": "string"
+        },
+        "lockfile_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Lockfile Sha256",
+          "type": "string"
+        },
+        "lockfile_version": {
+          "const": 3,
+          "title": "Lockfile Version",
+          "type": "integer"
+        },
+        "mcp_path": {
+          "default": "/mcp",
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Mcp Path",
+          "type": "string"
+        },
+        "mcp_protocol_version": {
+          "default": "2025-03-26",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Mcp Protocol Version",
+          "type": "string"
+        },
+        "memory_bytes": {
+          "default": 536870912,
+          "maximum": 8589934592,
+          "minimum": 134217728,
+          "title": "Memory Bytes",
+          "type": "integer"
+        },
+        "network_policy_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Network Policy Sha256"
+        },
+        "node_version": {
+          "maxLength": 128,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+          "title": "Node Version",
+          "type": "string"
+        },
+        "npm_version": {
+          "maxLength": 128,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+          "title": "Npm Version",
+          "type": "string"
+        },
+        "pids": {
+          "default": 128,
+          "maximum": 1024,
+          "minimum": 16,
+          "title": "Pids",
+          "type": "integer"
+        },
+        "project_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Project Id",
+          "type": "string"
+        },
+        "recipe_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Recipe Sha256",
+          "type": "string"
+        },
+        "recipe_version": {
+          "const": 1,
+          "title": "Recipe Version",
+          "type": "integer"
+        },
+        "runtime_argv": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 2,
+          "title": "Runtime Argv",
+          "type": "array"
+        },
+        "runtime_image": {
+          "maxLength": 2048,
+          "pattern": "^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9/._-]*@sha256:[a-f0-9]{64}$",
+          "title": "Runtime Image",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "service_port": {
+          "default": 8080,
+          "maximum": 65535,
+          "minimum": 1024,
+          "title": "Service Port",
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceArchive"
+        },
+        "source_derivation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceDerivationEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_root": {
+          "default": ".",
+          "maxLength": 1024,
+          "title": "Source Root",
+          "type": "string"
+        },
+        "target_platform": {
+          "enum": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "title": "Target Platform",
+          "type": "string"
+        },
+        "tenant_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "transport": {
+          "default": "mcp_http",
+          "enum": [
+            "mcp_http",
+            "mcp_stdio"
+          ],
+          "title": "Transport",
+          "type": "string"
+        },
+        "worker_id": {
+          "pattern": "^dw_[a-f0-9]{32}$",
+          "title": "Worker Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "build_id",
+        "tenant_id",
+        "project_id",
+        "integration_id",
+        "worker_id",
+        "source",
+        "lockfile_sha256",
+        "lockfile_version",
+        "dependencies",
+        "target_platform",
+        "recipe_version",
+        "recipe_sha256",
+        "node_version",
+        "npm_version",
+        "entrypoint",
+        "runtime_argv",
+        "builder_image",
+        "runtime_image"
+      ],
+      "title": "NodeMcpBuildIntent",
+      "type": "object"
+    },
+    "PublicEgressPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_hosts": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Allowed Hosts",
+          "type": "array"
+        },
+        "max_connection_bytes": {
+          "default": 16777216,
+          "maximum": 33554432,
+          "minimum": 1024,
+          "title": "Max Connection Bytes",
+          "type": "integer"
+        },
+        "max_connection_seconds": {
+          "default": 30,
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Max Connection Seconds",
+          "type": "integer"
+        },
+        "max_connections": {
+          "default": 8,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Max Connections",
+          "type": "integer"
+        }
+      },
+      "title": "PublicEgressPolicy",
+      "type": "object"
+    },
+    "SourceArchive": {
+      "additionalProperties": false,
+      "description": "A retained, bounded archive tied to an immutable public GitHub revision.",
+      "properties": {
+        "archive_bytes": {
+          "maximum": 50000000,
+          "minimum": 1,
+          "title": "Archive Bytes",
+          "type": "integer"
+        },
+        "archive_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Archive Sha256",
+          "type": "string"
+        },
+        "commit": {
+          "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$",
+          "title": "Commit",
+          "type": "string"
+        },
+        "media_id": {
+          "pattern": "^med_[a-f0-9]{24}$",
+          "title": "Media Id",
+          "type": "string"
+        },
+        "repository_url": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Repository Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository_url",
+        "commit",
+        "media_id",
+        "archive_sha256",
+        "archive_bytes"
+      ],
+      "title": "SourceArchive",
+      "type": "object"
+    },
+    "SourceDependencyBundle": {
+      "additionalProperties": false,
+      "description": "Exact retained dependency input that a source build is allowed to consume.",
+      "properties": {
+        "bundle_bytes": {
+          "maximum": 101000000,
+          "minimum": 1,
+          "title": "Bundle Bytes",
+          "type": "integer"
+        },
+        "bundle_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Bundle Sha256",
+          "type": "string"
+        },
+        "lockfile_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Lockfile Sha256",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        },
+        "media_id": {
+          "pattern": "^med_[a-f0-9]{24}$",
+          "title": "Media Id",
+          "type": "string"
+        },
+        "package_count": {
+          "maximum": 3000,
+          "minimum": 1,
+          "title": "Package Count",
+          "type": "integer"
+        },
+        "target_platform": {
+          "enum": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "title": "Target Platform",
+          "type": "string"
+        }
+      },
+      "required": [
+        "media_id",
+        "bundle_sha256",
+        "bundle_bytes",
+        "lockfile_sha256",
+        "manifest_sha256",
+        "package_count",
+        "target_platform"
+      ],
+      "title": "SourceDependencyBundle",
+      "type": "object"
+    },
+    "SourceDerivationEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "changed_files": {
+          "items": {
+            "$ref": "#/$defs/SourceFileChange"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Changed Files",
+          "type": "array"
+        },
+        "derived_archive_media_id": {
+          "pattern": "^med_[a-f0-9]{24}$",
+          "title": "Derived Archive Media Id",
+          "type": "string"
+        },
+        "derived_archive_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Derived Archive Sha256",
+          "type": "string"
+        },
+        "original_archive_media_id": {
+          "pattern": "^med_[a-f0-9]{24}$",
+          "title": "Original Archive Media Id",
+          "type": "string"
+        },
+        "original_archive_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Original Archive Sha256",
+          "type": "string"
+        },
+        "parent_archive_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Parent Archive Sha256",
+          "type": "string"
+        },
+        "parent_derivation_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Derivation Sha256"
+        },
+        "patch_media_id": {
+          "pattern": "^med_[a-f0-9]{24}$",
+          "title": "Patch Media Id",
+          "type": "string"
+        },
+        "patch_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Patch Sha256",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "toolchain": {
+          "$ref": "#/$defs/SourceToolchain"
+        },
+        "worker_id": {
+          "pattern": "^dw_[a-f0-9]{32}$",
+          "title": "Worker Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "worker_id",
+        "toolchain",
+        "original_archive_media_id",
+        "original_archive_sha256",
+        "parent_archive_sha256",
+        "patch_media_id",
+        "patch_sha256",
+        "derived_archive_media_id",
+        "derived_archive_sha256",
+        "changed_files"
+      ],
+      "title": "SourceDerivationEvidence",
+      "type": "object"
+    },
+    "SourceFileChange": {
+      "additionalProperties": false,
+      "properties": {
+        "after_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "After Sha256"
+        },
+        "before_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Before Sha256"
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "SourceFileChange",
+      "type": "object"
+    },
+    "SourceToolchain": {
+      "additionalProperties": false,
+      "properties": {
+        "builder_image": {
+          "maxLength": 2048,
+          "pattern": "^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9/._-]*@sha256:[a-f0-9]{64}$",
+          "title": "Builder Image",
+          "type": "string"
+        },
+        "node_version": {
+          "maxLength": 128,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+          "title": "Node Version",
+          "type": "string"
+        },
+        "npm_version": {
+          "maxLength": 128,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+          "title": "Npm Version",
+          "type": "string"
+        },
+        "runtime_image": {
+          "maxLength": 2048,
+          "pattern": "^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9/._-]*@sha256:[a-f0-9]{64}$",
+          "title": "Runtime Image",
+          "type": "string"
+        },
+        "target_platform": {
+          "enum": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "title": "Target Platform",
+          "type": "string"
+        }
+      },
+      "required": [
+        "builder_image",
+        "runtime_image",
+        "target_platform",
+        "node_version",
+        "npm_version"
+      ],
+      "title": "SourceToolchain",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "broker_recipe_sha256": {
+      "default": "",
+      "pattern": "^([a-f0-9]{64})?$",
+      "title": "Broker Recipe Sha256",
+      "type": "string"
+    },
+    "build_intent": {
+      "$ref": "#/$defs/NodeMcpBuildIntent"
+    },
+    "build_intent_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Build Intent Sha256",
+      "type": "string"
+    },
+    "companions": {
+      "items": {
+        "$ref": "#/$defs/CompanionService"
+      },
+      "maxItems": 3,
+      "title": "Companions",
+      "type": "array"
+    },
+    "cpu_millis": {
+      "default": 500,
+      "maximum": 8000,
+      "minimum": 100,
+      "title": "Cpu Millis",
+      "type": "integer"
+    },
+    "egress_profile": {
+      "default": "none",
+      "enum": [
+        "none",
+        "brokered_http"
+      ],
+      "title": "Egress Profile",
+      "type": "string"
+    },
+    "environment": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "maxProperties": 32,
+      "title": "Environment",
+      "type": "object"
+    },
+    "image_id": {
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "title": "Image Id",
+      "type": "string"
+    },
+    "memory_bytes": {
+      "default": 268435456,
+      "maximum": 8589934592,
+      "minimum": 134217728,
+      "title": "Memory Bytes",
+      "type": "integer"
+    },
+    "network": {
+      "$ref": "#/$defs/PublicEgressPolicy"
+    },
+    "pids": {
+      "default": 64,
+      "maximum": 256,
+      "minimum": 16,
+      "title": "Pids",
+      "type": "integer"
+    },
+    "runtime_id": {
+      "pattern": "^srt_[a-f0-9]{32}$",
+      "title": "Runtime Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "tmp_bytes": {
+      "default": 67108864,
+      "maximum": 268435456,
+      "minimum": 1048576,
+      "title": "Tmp Bytes",
+      "type": "integer"
+    },
+    "transport_recipe_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Transport Recipe Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "runtime_id",
+    "build_intent",
+    "build_intent_sha256",
+    "image_id",
+    "transport_recipe_sha256"
+  ],
+  "title": "SourceRuntimeIntent",
+  "type": "object"
+}

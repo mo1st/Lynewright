@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "installation_id": "replace-with-local-installation-id",
+  "audience": "https://management.example/mcp",
+  "approver_public_key": null,
+  "release_public_key": null,
+  "builder_public_key": null,
+  "database_path": null,
+  "snapshot_stores": [],
+  "clients": [
+    {
+      "id": "independent-operator-client",
+      "token_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expires_at": 1,
+      "enabled": false,
+      "restart": false,
+      "release_stage": false,
+      "schema_inspect": false,
+      "candidate_run": false,
+      "full_state_validate": false,
+      "generation_fence": false,
+      "generation_snapshot": false,
+      "generation_materialize": false,
+      "generation_launch": false,
+      "generation_target_verify": false,
+      "generation_target_retire": false,
+      "generation_source_resume": false,
+      "readiness_refresh": false,
+      "ingress_restart": false,
+      "ingress_activate": false,
+      "services": ["api"]
+    }
+  ],
+  "services": [
+    {
+      "id": "api",
+      "unit": "lynewright-api.service",
+      "unit_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "health_port": null
+    }
+  ]
+}

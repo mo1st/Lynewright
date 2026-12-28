@@ -1,0 +1,143 @@
+{
+  "additionalProperties": false,
+  "description": "Worker attestation; an image digest alone does not mean it is enabled.",
+  "properties": {
+    "build_id": {
+      "pattern": "^bld_[a-f0-9]{32}$",
+      "title": "Build Id",
+      "type": "string"
+    },
+    "builder_image": {
+      "maxLength": 2048,
+      "pattern": "^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9/._-]*@sha256:[a-f0-9]{64}$",
+      "title": "Builder Image",
+      "type": "string"
+    },
+    "completed_at": {
+      "minimum": 0,
+      "title": "Completed At",
+      "type": "integer"
+    },
+    "dependency_bundle_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Dependency Bundle Sha256",
+      "type": "string"
+    },
+    "diagnostic_excerpt": {
+      "default": "",
+      "maxLength": 12000,
+      "title": "Diagnostic Excerpt",
+      "type": "string"
+    },
+    "error_code": {
+      "default": "",
+      "pattern": "^([a-z][a-z0-9_]{0,79})?$",
+      "title": "Error Code",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "intent_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Intent Sha256",
+      "type": "string"
+    },
+    "lockfile_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Lockfile Sha256",
+      "type": "string"
+    },
+    "output_image_id": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Image Id"
+    },
+    "provenance_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Provenance Sha256"
+    },
+    "recipe_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Recipe Sha256",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_archive_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Archive Sha256",
+      "type": "string"
+    },
+    "source_derivation_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Derivation Sha256"
+    },
+    "status": {
+      "enum": [
+        "built",
+        "failed",
+        "needs_attention"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "target_platform": {
+      "enum": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "title": "Target Platform",
+      "type": "string"
+    }
+  },
+  "required": [
+    "build_id",
+    "intent_sha256",
+    "builder_image",
+    "source_archive_sha256",
+    "lockfile_sha256",
+    "dependency_bundle_sha256",
+    "recipe_sha256",
+    "target_platform",
+    "completed_at",
+    "status"
+  ],
+  "title": "SourceBuildResult",
+  "type": "object"
+}

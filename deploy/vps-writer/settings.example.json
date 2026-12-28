@@ -1,0 +1,10 @@
+{
+  "writer_user": "lynewright",
+  "service_user": "lynewright",
+  "mcp_uid": 1000,
+  "project_folders": {
+    "my-site": "/home/lynewright/my-site"
+  },
+  "signed_approvals": false,
+  "api_uid": null
+}

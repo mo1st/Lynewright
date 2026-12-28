@@ -1,0 +1,168 @@
+"""The complete lines in docs/examples.md are valid and really run from the first stage to the last."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import jsonschema
+import pytest
+
+from app.integrations.ai_writer.provider import AiWriter
+from app.integrations.json_feed.provider import JsonFeed
+from app.integrations.packager.provider import Packager
+from app.services.line_engine import ProductionLineEngine, _resolve
+from app.tests.test_line_foreach import engine  # noqa: F401
+
+ROOT = Path(__file__).resolve().parents[3]
+PROJECT = "examples"
+SHA = "a" * 64
+
+
+def _object(**fields: str) -> dict[str, Any]:
+    return {"schema": {"type": "object", "properties": {name: {"type": kind} for name, kind in fields.items()},
+                       "required": list(fields), "additionalProperties": False}}
+
+
+OPERATIONS = {
+    ("lynewright.tools.json_feed", "fetch_json"): {"schema": JsonFeed.operation_schemas["fetch_json"]},
+    ("lynewright.ai.writer", "generate_json"): {"schema": AiWriter.operation_schemas["generate_json"]},
+    ("lynewright.media.package", "package_artifacts"): {"schema": Packager.operation_schemas["package_artifacts"]},
+    ("example.website", "check_page"): _object(url="string"),
+    ("example.website", "save_table"): _object(name="string", rows="array"),
+    ("example.documents", "extract_fields"): _object(media_id="string"),
+    ("example.accounting", "create_entry"): _object(supplier="string", total="number"),
+}
+
+
+def _lines() -> dict[str, dict[str, Any]]:
+    text = (ROOT / "docs" / "examples.md").read_text(encoding="utf-8")
+    found = re.findall(r"^## ([^\n]+)\n.*?```json\n(.*?)\n```", text, re.MULTILINE | re.DOTALL)
+    return {title: json.loads(body) for title, body in found}
+
+
+LINES = _lines()
+FEED = {"items": [{"name": "Slow pages", "state": "open", "level": 1, "value": 3, "change": 1},
+                  {"name": "No sign-in", "state": "open", "level": 3, "value": 5, "change": 2}],
+        "artifacts": [{"artifact_id": "med_feed", "sha256": SHA, "bytes": 10}]}
+ANSWERS = {
+    "fetch_json": lambda args: FEED,
+    "generate_json": lambda args: {"document": {"title": "Week 1", "summary": "Two facts.", "points": []},
+                                   "artifacts": [{"artifact_id": "med_text", "sha256": SHA, "bytes": 20}]},
+    "package_artifacts": lambda args: {"artifacts": [{"artifact_id": "med_zip", "sha256": SHA, "bytes": 30}]},
+    "check_page": lambda args: {"url": args["url"], "score": 95 if args["url"].endswith("/good") else 40},
+    "save_table": lambda args: {"rows": len(args["rows"])},
+    "extract_fields": lambda args: {"supplier": args["media_id"], "total": 12.5},
+    "create_entry": lambda args: {"ok": True},
+}
+
+
+def _run(engine: ProductionLineEngine, monkeypatch: pytest.MonkeyPatch, title: str,  # noqa: F811
+         variables: dict[str, Any], decision: Any = None) -> tuple[dict[str, Any], list[tuple[str, dict[str, Any]]]]:
+    waiting: list[tuple[dict[str, Any], int | None]] = []
+    calls: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(engine, "_schedule_stage",
+                        lambda run_id, stage, item_index=None, **_: waiting.append((stage, item_index)) or {"status": "queued"})
+    engine.db.put_line("example", name=title, project_id=PROJECT, definition=LINES[title], enabled=True,
+                       actor_id="test", operation_directory=OPERATIONS, create_only=True)
+    run_id = engine.start("example", variables=variables, project_id=PROJECT, actor={"user_id": "test"})["id"]
+    for _ in range(50):
+        while waiting:
+            stage, index = waiting.pop(0)
+            operation = str(stage["operation"])
+            row = engine._run_row(run_id)
+            context = (engine._item_context(run_id, stage["id"], index) if index is not None
+                       else engine.db._object(row["vars_json"], {}))
+            template = stage["args_template"]
+            args = _resolve(template, engine._template_context(run_id, context, template))
+            jsonschema.validate(args, OPERATIONS[(stage["contract"], operation)]["schema"])
+            calls.append((operation, args))
+            output = ANSWERS[operation](args)
+            if index is not None:
+                engine._handle_for_each_update(run_id, engine._stage(run_id, stage["id"]), {
+                    "status": "succeeded", "result": output, "error": "", "metadata": {"item_index": index, "phase": "start"}})
+            else:
+                engine._stage_update(run_id, stage["id"], status="done", output=output)
+                engine._merge_stage_output(run_id, stage["id"], output)
+                engine._advance(run_id)
+        run = engine.get_run(run_id)
+        if run["status"] != "waiting":
+            return run, calls
+        engine.continue_run(run_id, value=decision)
+    raise AssertionError("The example did not finish.")
+
+
+def test_the_page_has_every_example() -> None:
+    assert list(LINES) == ["Watch a public feed", "Write a report and let a person approve it",
+                           "Check every page of a website", "Read documents and send only the approved ones"]
+
+
+def test_watching_a_feed_tells_only_when_something_is_serious(engine, monkeypatch) -> None:  # noqa: F811
+    run, _ = _run(engine, monkeypatch, "Watch a public feed", {})
+    stages = {stage["stage_id"]: stage for stage in run["stages"]}
+    assert run["status"] == "done" and stages["serious"]["output"]["items"] == [{"name": "No sign-in", "level": 3}]
+    assert stages["tell"]["status"] == "done"
+
+
+def test_watching_a_quiet_feed_ends_without_a_message(engine, monkeypatch) -> None:  # noqa: F811
+    monkeypatch.setitem(ANSWERS, "fetch_json", lambda args: {**FEED, "items": []})
+    run, _ = _run(engine, monkeypatch, "Watch a public feed", {})
+    assert run["status"] == "done" and "tell" not in {stage["stage_id"] for stage in run["stages"]}
+
+
+def test_a_report_is_packed_only_after_its_review(engine, monkeypatch) -> None:  # noqa: F811
+    run, calls = _run(engine, monkeypatch, "Write a report and let a person approve it", {"topic": "Growth"}, {"approved": True})
+    assert run["status"] == "done"
+    assert [name for name, _ in calls] == ["fetch_json", "generate_json", "package_artifacts"]
+    assert calls[1][1]["context"]["topic"] == "Growth" and len(calls[2][1]["artifacts"]) == 2
+
+
+def test_every_page_is_checked_and_only_weak_ones_are_saved(engine, monkeypatch) -> None:  # noqa: F811
+    pages = [{"url": f"https://www.example.com/{name}"} for name in ("good", "a", "b", "c")]
+    run, calls = _run(engine, monkeypatch, "Check every page of a website", {"pages": pages})
+    assert run["status"] == "done" and [name for name, _ in calls].count("check_page") == 4
+    assert [row["url"] for row in calls[-1][1]["rows"]] == [page["url"] for page in pages[1:]]
+
+
+def test_only_accepted_documents_are_sent(engine, monkeypatch) -> None:  # noqa: F811
+    decision = {"items": [{"id": "0", "decision": "approved"}, {"id": "1", "decision": "refused"}]}
+    run, calls = _run(engine, monkeypatch, "Read documents and send only the approved ones",
+                      {"documents": [{"media_id": "med_1"}, {"media_id": "med_2"}]}, decision)
+    assert run["status"] == "done"
+    assert [args for name, args in calls if name == "create_entry"] == [{"supplier": "med_1", "total": 12.5}]
+
+
+def test_the_first_line_of_the_start_guide_runs(engine, monkeypatch) -> None:  # noqa: F811
+    guide = (ROOT / "docs" / "getting-started.md").read_text(encoding="utf-8")
+    monkeypatch.setitem(LINES, "first", json.loads(re.search(r"```json\n(.*?)\n```", guide, re.DOTALL).group(1)))
+    run, _ = _run(engine, monkeypatch, "first", {"task": "the new price list"}, {"approved": True})
+    assert run["status"] == "done"
+    assert [stage["stage_id"] for stage in run["stages"]] == ["ask", "tell"]
+
+
+def test_the_line_on_the_front_page_runs(engine, monkeypatch) -> None:  # noqa: F811
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    monkeypatch.setitem(LINES, "readme", json.loads(re.search(r"```json\n(.*?)\n```", readme, re.DOTALL).group(1)))
+    assert _run(engine, monkeypatch, "readme", {"task": "it"}, {"approved": True})[0]["status"] == "done"
+
+
+def _anchors(text: str) -> set[str]:
+    headings = re.findall(r"^#{1,6} (.+)$", re.sub(r"```.*?```", "", text, flags=re.DOTALL), re.MULTILINE)
+    return {re.sub(r"[^\w\- ]", "", re.sub(r"[`*]", "", item).lower()).replace(" ", "-") for item in headings}
+
+
+@pytest.mark.parametrize("name", ["README.md", "SUPPORT.md", "llms.txt", "docs/README.md", "docs/assistants.md", "docs/demos.md", "docs/examples.md",
+                                  "docs/faq.md", "docs/getting-started.md", "docs/make-it-yours.md"])
+def test_links_and_pictures_of_the_guides_exist(name: str) -> None:
+    text = (ROOT / name).read_text(encoding="utf-8")
+    links = re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'(?:src|srcset)="([^"]+)"', text)
+    for link in links:
+        target, _, anchor = link.partition("#")
+        if "://" in link or target.startswith("templates/starters/"):  # The starters join the tree when it is exported.
+            continue
+        file = (ROOT / name).parent / target if target else ROOT / name
+        assert file.exists(), f"{name}: {link}"
+        if anchor:
+            assert anchor in _anchors(file.read_text(encoding="utf-8")), f"{name}: {link}"
+    assert not re.search(r"!\[\]\(", text), f"{name}: a picture has no description"

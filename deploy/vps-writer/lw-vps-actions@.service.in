@@ -1,0 +1,58 @@
+[Unit]
+Description=Lynewright approved service action (one run)
+CollectMode=inactive-or-failed
+
+[Service]
+Type=simple
+# The account whose user services and rootless containers are restarted.
+User=@SERVICE_USER@
+Environment=PATH=/usr/bin:/bin
+Environment=HOME=/tmp
+Environment=XDG_RUNTIME_DIR=/run/user/@SERVICE_UID@
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@SERVICE_UID@/bus
+# With CONTAINER_HOST set, podman only talks to the account's podman.socket; it needs no namespaces of its own here.
+Environment=CONTAINER_HOST=unix:///run/user/@SERVICE_UID@/podman/podman.sock
+ExecStart=/usr/bin/python3 -I -c "import runpy,sys;sys.path.insert(0,'/opt/lw-vps-writer/lib');runpy.run_module('app.services.vps_access.actions_service',run_name='__main__')" --policy /etc/lw-vps-writer/policy.json --allow-peer-uid @WRITER_UID@ --settle-seconds 5
+RuntimeMaxSec=960
+KillMode=control-group
+StateDirectory=lw-vps-actions
+StateDirectoryMode=0700
+UMask=0077
+
+# These sockets are powerful: whoever holds them can act as this account. Nothing else of the account is visible.
+ProtectSystem=strict
+ProtectHome=tmpfs
+TemporaryFileSystem=/srv:ro
+BindReadOnlyPaths=/run/user/@SERVICE_UID@/bus -/run/user/@SERVICE_UID@/systemd/private -/run/user/@SERVICE_UID@/podman/podman.sock
+InaccessiblePaths=-/run/podman -/run/docker.sock -/run/containerd -/run/dbus -/run/lw-vps-reader -/run/lw-vps-writer -/run/lw-vps-sandbox -/var/lib/lw-vps-reader -/var/lib/lw-vps-writer -/var/spool/lw-vps-snapshots
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+KeyringMode=private
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @raw-io @reboot @swap @clock @cpu-emulation @obsolete process_vm_readv process_vm_writev
+
+MemoryMax=512M
+TasksMax=64
+CPUQuota=100%
+LimitCORE=0

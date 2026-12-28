@@ -1,0 +1,12 @@
+# Apply after your normal compose files and after the reader's override, for the mcp service only.
+services:
+  mcp:
+    environment:
+      LYNEWRIGHT_VPS_MODE: managed
+      LYNEWRIGHT_VPS_WRITER_SOCKET: /run/lw-vps-writer/writer.sock
+    volumes:
+      # Bind the directory, not the socket file: systemd re-creates the socket when its unit restarts.
+      - type: bind
+        source: /run/lw-vps-writer
+        target: /run/lw-vps-writer
+        read_only: true

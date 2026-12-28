@@ -1,0 +1,17 @@
+[Unit]
+Description=Lynewright read-only VPS reader socket (staging MCP only)
+
+[Socket]
+ListenStream=/run/lw-vps-reader-staging/reader.sock
+# 100999 = host uid/gid of container user 1000 in the account's rootless Podman (subuid 100000 + 999),
+# i.e. the lynewright-staging_mcp_1 process. Only that identity can connect; the service also checks the peer uid.
+# systemd cannot resolve SocketUser=100999 (no passwd entry; status 217/USER), so the socket is created
+# root:root 0600 and handed to 100999 right after it is bound. No host account is created for 100999.
+SocketMode=0600
+ExecStartPost=/bin/chown 100999:100999 /run/lw-vps-reader-staging/reader.sock
+DirectoryMode=0755
+Accept=no
+Service=lw-vps-reader-staging.service
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,58 @@
+{
+  "projects": {
+    "lynewright-backend": {
+      "root": "/srv/lynewright/backend",
+      "writable": true,
+      "log_services": ["lynewright-api.service", "lynewright-worker.service"],
+      "managed_services": ["lynewright-api.service", "lynewright-worker.service"],
+      "test_commands": [["python", "-m", "pytest", "-q"]],
+      "max_read_bytes": 262144,
+      "max_search_results": 200,
+      "log_source": "journal"
+    },
+    "example-line": {
+      "root": "/srv/example-line",
+      "writable": true,
+      "log_services": ["example-line", "example-worker"],
+      "managed_services": ["example-line", "example-worker"],
+      "test_commands": [["python", "-m", "pytest", "-q"]],
+      "log_source": "podman"
+    },
+    "media-store": {
+      "root": "/srv/media-store",
+      "writable": false,
+      "log_services": [],
+      "managed_services": [],
+      "test_commands": [],
+      "log_source": "journal"
+    }
+  },
+  "deny_globs": [
+    ".env",
+    ".env.*",
+    "*.pem",
+    "*.key",
+    "*.p12",
+    "id_rsa*",
+    "id_ed25519*",
+    "*secret*",
+    "*token*",
+    "*credential*",
+    ".git/config",
+    "**/.git/config",
+    ".netrc",
+    "*.sqlite3",
+    "docker.sock",
+    "podman.sock"
+  ],
+  "deny_paths": [
+    "/etc",
+    "/root",
+    "/proc",
+    "/sys",
+    "/run/docker.sock",
+    "/var/run/docker.sock",
+    "/run/podman",
+    "/var/run/podman"
+  ]
+}

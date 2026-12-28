@@ -1,0 +1,6 @@
+{"beat_text":"synthetic beat 1","claims":[],"media_id":"synthetic-image-001","label":"pass","reason":"synthetic fixture only","split":"tune","prediction":{"decision":"pass","calls_used":0}}
+{"beat_text":"synthetic beat 2","claims":["synthetic claim"],"media_id":"synthetic-image-002","label":"repair","reason":"synthetic fixture only","split":"tune","prediction":{"decision":"needs_review","calls_used":1}}
+{"beat_text":"synthetic beat 3","claims":[],"media_id":"synthetic-image-003","label":"replace","reason":"synthetic fixture only","split":"tune","prediction":{"decision":"repair","calls_used":1}}
+{"beat_text":"synthetic beat 4","claims":[],"media_id":"synthetic-image-004","label":"repair","reason":"synthetic fixture only","split":"holdout","prediction":{"decision":"pass","calls_used":1}}
+{"beat_text":"synthetic beat 5","claims":[],"media_id":"synthetic-image-005","label":"pass","reason":"synthetic fixture only","split":"holdout","prediction":{"decision":"repair","calls_used":1}}
+{"beat_text":"synthetic beat 6","claims":["synthetic claim"],"media_id":"synthetic-image-006","label":"replace","reason":"synthetic fixture only","split":"holdout","prediction":{"decision":"replace","calls_used":1}}

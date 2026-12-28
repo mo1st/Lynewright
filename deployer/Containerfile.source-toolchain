@@ -1,0 +1,13 @@
+# Operator-built toolchain only. Supply a locally verified Debian Node image
+# by its fully qualified digest; Debian trixie or newer supplies Python 3.12+.
+# Never use a repository-supplied Dockerfile.
+ARG NODE_IMAGE
+FROM ${NODE_IMAGE}
+USER 0:0
+RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates \
+    && ln -sf /usr/bin/python3 /usr/local/bin/python \
+    && python -c "import sys; assert sys.version_info >= (3,12)" \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /work
+USER 10001:10001
+ENTRYPOINT ["node"]

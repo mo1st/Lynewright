@@ -1,0 +1,27 @@
+[Unit]
+Description=Lynewright approved clean-workspace worker supervisor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/lynewright-release
+EnvironmentFile=%h/.config/lynewright/deployer.env
+EnvironmentFile=%h/.config/lynewright/source-worker.env
+EnvironmentFile=%h/.config/lynewright/clean-supervisor-target.env
+ExecStart=/opt/lynewright-release/deployer-venv/bin/python -m deployer.supervisor
+Restart=on-failure
+RestartSec=30
+KillMode=process
+TimeoutStopSec=20
+UMask=0077
+MemoryMax=128M
+CPUQuota=25%
+TasksMax=64
+NoNewPrivileges=true
+PrivateTmp=true
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=30
+
+[Install]
+WantedBy=default.target

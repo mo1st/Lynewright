@@ -1,0 +1,17 @@
+[Unit]
+Description=Export sanitized Lynewright VPS logs and service metadata
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/lw-vps-reader
+Environment=PATH=/usr/bin:/bin
+Environment=PYTHONPATH=/opt/lw-vps-reader/lib
+ExecStart=/usr/bin/python3 /opt/lw-vps-reader/vps_spool_export.py --policy /etc/lw-vps-reader/policy.json --spool-dir /var/spool/lw-vps-export
+# Reading the log tail of each container costs some CPU time.
+CPUQuota=50%
+Nice=10
+# Lower limits can stop the exporter; most of the memory is reclaimable page cache.
+MemoryHigh=384M
+MemoryMax=512M
+TimeoutStartSec=180
+UMask=0027

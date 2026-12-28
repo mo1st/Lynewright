@@ -1,0 +1,57 @@
+{
+  "additionalProperties": false,
+  "description": "Exact retained dependency input that a source build is allowed to consume.",
+  "properties": {
+    "bundle_bytes": {
+      "maximum": 101000000,
+      "minimum": 1,
+      "title": "Bundle Bytes",
+      "type": "integer"
+    },
+    "bundle_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Bundle Sha256",
+      "type": "string"
+    },
+    "lockfile_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Lockfile Sha256",
+      "type": "string"
+    },
+    "manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "media_id": {
+      "pattern": "^med_[a-f0-9]{24}$",
+      "title": "Media Id",
+      "type": "string"
+    },
+    "package_count": {
+      "maximum": 3000,
+      "minimum": 1,
+      "title": "Package Count",
+      "type": "integer"
+    },
+    "target_platform": {
+      "enum": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "title": "Target Platform",
+      "type": "string"
+    }
+  },
+  "required": [
+    "media_id",
+    "bundle_sha256",
+    "bundle_bytes",
+    "lockfile_sha256",
+    "manifest_sha256",
+    "package_count",
+    "target_platform"
+  ],
+  "title": "SourceDependencyBundle",
+  "type": "object"
+}

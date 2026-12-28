@@ -1,0 +1,15 @@
+[Unit]
+Description=Lynewright test sandbox socket
+
+[Socket]
+ListenStream=/run/lw-vps-sandbox/sandbox.sock
+SocketUser=root
+SocketGroup=lw-vps-writer
+SocketMode=0660
+DirectoryMode=0755
+# One fresh, empty instance per test run; systemd removes every process it leaves behind.
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

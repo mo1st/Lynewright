@@ -1,0 +1,164 @@
+/* The page's own gap follows the title; a phone has no room for both. */
+header.header { margin-block-end: 0; }
+
+.attentionList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attentionCard {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.attentionCard:hover {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+}
+
+.attentionCard:focus-within {
+  border-color: var(--color-border-strong);
+}
+
+/* The whole card opens the item; its own buttons stay above that area. */
+.noticeLink {
+  min-width: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.noticeLink::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+  content: "";
+}
+
+.noticeButton {
+  position: relative;
+  z-index: 1;
+}
+
+.noticeLink:focus-visible {
+  outline: none;
+}
+
+.noticeLink:focus-visible::after,
+.recentRun:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.noticeIcon_danger { color: var(--color-danger); }
+.noticeIcon_warning { color: var(--color-warning); }
+.noticeIcon_neutral { color: var(--color-text-secondary); }
+
+.noticeIcon {
+  display: flex;
+  flex: 0 0 auto;
+  padding-block-start: var(--space-1);
+}
+
+.noticeBody {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.noticeHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.noticeHeading strong {
+  font-size: var(--font-size-16);
+}
+
+.description {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+  overflow-wrap: anywhere;
+}
+
+.noticeFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.showAll {
+  justify-self: start;
+}
+
+.clear {
+  padding-block: 0;
+}
+
+.footnote {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+.noticeAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-13);
+  font-weight: 600;
+}
+
+.attentionCard:hover .noticeAction {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 600px) {
+  .noticeHeading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .recentRun {
+    flex-wrap: wrap;
+  }
+
+  .recentRun time {
+    width: 100%;
+  }
+
+  /* A project's name is worth more than keeping its counts on the same row. */
+  .projectRow strong {
+    flex-basis: calc(100% - 3rem);
+  }
+}

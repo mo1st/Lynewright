@@ -1,0 +1,292 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "broker_recipe_sha256": {
+      "default": "",
+      "pattern": "^([a-f0-9]{64})?$",
+      "title": "Broker Recipe Sha256",
+      "type": "string"
+    },
+    "brokered_http": {
+      "default": false,
+      "title": "Brokered Http",
+      "type": "boolean"
+    },
+    "cgroup_v2": {
+      "title": "Cgroup V2",
+      "type": "boolean"
+    },
+    "companion_services": {
+      "default": false,
+      "title": "Companion Services",
+      "type": "boolean"
+    },
+    "default_companion_image_bytes": {
+      "anyOf": [
+        {
+          "maximum": 8589934592,
+          "minimum": 1048576,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Companion Image Bytes"
+    },
+    "default_cpu_millis": {
+      "anyOf": [
+        {
+          "maximum": 8000,
+          "minimum": 100,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Cpu Millis"
+    },
+    "default_memory_bytes": {
+      "anyOf": [
+        {
+          "maximum": 8589934592,
+          "minimum": 134217728,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Memory Bytes"
+    },
+    "default_runtimes": {
+      "anyOf": [
+        {
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Runtimes"
+    },
+    "default_total_memory_bytes": {
+      "anyOf": [
+        {
+          "maximum": 17179869184,
+          "minimum": 134217728,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Total Memory Bytes"
+    },
+    "held_by_needs_attention": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Held By Needs Attention"
+    },
+    "host_cpu_millis": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Host Cpu Millis"
+    },
+    "host_memory_bytes": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Host Memory Bytes"
+    },
+    "host_reserved_memory_bytes": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Host Reserved Memory Bytes"
+    },
+    "max_companion_image_bytes": {
+      "anyOf": [
+        {
+          "maximum": 8589934592,
+          "minimum": 1048576,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Companion Image Bytes"
+    },
+    "max_cpu_millis": {
+      "maximum": 8000,
+      "minimum": 100,
+      "title": "Max Cpu Millis",
+      "type": "integer"
+    },
+    "max_memory_bytes": {
+      "maximum": 8589934592,
+      "minimum": 134217728,
+      "title": "Max Memory Bytes",
+      "type": "integer"
+    },
+    "max_pids": {
+      "maximum": 1024,
+      "minimum": 16,
+      "title": "Max Pids",
+      "type": "integer"
+    },
+    "max_runtimes": {
+      "maximum": 16,
+      "minimum": 1,
+      "title": "Max Runtimes",
+      "type": "integer"
+    },
+    "max_total_memory_bytes": {
+      "maximum": 17179869184,
+      "minimum": 134217728,
+      "title": "Max Total Memory Bytes",
+      "type": "integer"
+    },
+    "network_isolated": {
+      "title": "Network Isolated",
+      "type": "boolean"
+    },
+    "observed_at": {
+      "minimum": 0,
+      "title": "Observed At",
+      "type": "integer"
+    },
+    "platforms": {
+      "items": {
+        "enum": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "type": "string"
+      },
+      "maxItems": 2,
+      "title": "Platforms",
+      "type": "array"
+    },
+    "private_mcp_enabled": {
+      "title": "Private Mcp Enabled",
+      "type": "boolean"
+    },
+    "reserved_memory_bytes": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reserved Memory Bytes"
+    },
+    "retained_runtimes": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retained Runtimes"
+    },
+    "rootless_podman": {
+      "title": "Rootless Podman",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "transport_recipe_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Transport Recipe Sha256",
+      "type": "string"
+    },
+    "transports": {
+      "items": {
+        "enum": [
+          "mcp_http",
+          "mcp_stdio"
+        ],
+        "type": "string"
+      },
+      "maxItems": 2,
+      "title": "Transports",
+      "type": "array"
+    },
+    "worker_id": {
+      "pattern": "^dw_[a-f0-9]{32}$",
+      "title": "Worker Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "worker_id",
+    "observed_at",
+    "private_mcp_enabled",
+    "rootless_podman",
+    "cgroup_v2",
+    "network_isolated",
+    "platforms",
+    "transports",
+    "transport_recipe_sha256",
+    "max_runtimes",
+    "max_total_memory_bytes",
+    "max_memory_bytes",
+    "max_cpu_millis",
+    "max_pids"
+  ],
+  "title": "SourceRuntimeWorkerCapabilities",
+  "type": "object"
+}

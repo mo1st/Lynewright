@@ -1,0 +1,28 @@
+{
+  "projects": {
+    "my-site": {
+      "root": "/srv/lw-rw/my-site",
+      "environment": "production",
+      "writable": true,
+      "writable_paths": ["config/**", "app/**"],
+      "data_dirs": ["uploads", "node_modules"],
+      "test_commands": [["/usr/bin/python3", "-m", "compileall", "-q", "app"]],
+      "health_check": ["/usr/bin/python3", "-m", "json.tool", "config/site.json"],
+      "managed_services": ["my-site.service", "my-site-web"],
+      "restart_argv": {"my-site-web": ["podman", "restart", "my-site-web"]},
+      "log_source": "spool"
+    },
+    "my-site-staging": {
+      "root": "/srv/lw-rw/my-site-staging",
+      "environment": "staging",
+      "approval": "none",
+      "writable": true,
+      "writable_paths": ["config/**"],
+      "test_commands": [["/usr/bin/python3", "-m", "json.tool", "config/site.json"]],
+      "managed_services": ["my-site-staging.service"],
+      "log_source": "spool"
+    }
+  },
+  "deny_globs": ["*.lock"],
+  "deny_paths": []
+}

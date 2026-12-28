@@ -1,0 +1,248 @@
+{
+  "$defs": {
+    "InputArtifact": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bytes"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\,\\x00-\\x1f\\x7f:\\\"]+(?:/[^/\\\\,\\x00-\\x1f\\x7f:\\\"]+)*$",
+          "title": "Path"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "sha256"
+      ],
+      "title": "InputArtifact",
+      "type": "object"
+    },
+    "OutputSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "paths": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "title": "Paths",
+          "type": "array"
+        },
+        "required_paths": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 128,
+          "title": "Required Paths",
+          "type": "array"
+        },
+        "max_files": {
+          "default": 16,
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Max Files",
+          "type": "integer"
+        },
+        "max_file_bytes": {
+          "default": 50000000,
+          "maximum": 2000000000,
+          "minimum": 1,
+          "title": "Max File Bytes",
+          "type": "integer"
+        },
+        "max_total_bytes": {
+          "default": 100000000,
+          "maximum": 4000000000,
+          "minimum": 1,
+          "title": "Max Total Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "paths"
+      ],
+      "title": "OutputSelection",
+      "type": "object"
+    },
+    "RequestedResources": {
+      "additionalProperties": false,
+      "properties": {
+        "cpu_millis": {
+          "default": 1000,
+          "maximum": 64000,
+          "minimum": 1,
+          "title": "Cpu Millis",
+          "type": "integer"
+        },
+        "memory_bytes": {
+          "default": 1073741824,
+          "maximum": 274877906944,
+          "minimum": 16777216,
+          "title": "Memory Bytes",
+          "type": "integer"
+        },
+        "process_limit": {
+          "default": 128,
+          "maximum": 8192,
+          "minimum": 1,
+          "title": "Process Limit",
+          "type": "integer"
+        },
+        "workspace_bytes": {
+          "default": 100000000,
+          "maximum": 4000000000,
+          "minimum": 1048576,
+          "title": "Workspace Bytes",
+          "type": "integer"
+        },
+        "log_bytes": {
+          "default": 1000000,
+          "maximum": 100000000,
+          "minimum": 0,
+          "title": "Log Bytes",
+          "type": "integer"
+        },
+        "wall_time_seconds": {
+          "default": 900,
+          "maximum": 604800,
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "RequestedResources",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "idempotency_key": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "execution_reference": {
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Execution Reference",
+      "type": "string"
+    },
+    "parent_execution_reference": {
+      "anyOf": [
+        {
+          "maxLength": 255,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Execution Reference"
+    },
+    "image": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Image",
+      "type": "string"
+    },
+    "argv": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 256,
+      "minItems": 1,
+      "title": "Argv",
+      "type": "array"
+    },
+    "input_artifacts": {
+      "items": {
+        "$ref": "#/$defs/InputArtifact"
+      },
+      "maxItems": 128,
+      "title": "Input Artifacts",
+      "type": "array"
+    },
+    "outputs": {
+      "$ref": "#/$defs/OutputSelection"
+    },
+    "resources": {
+      "$ref": "#/$defs/RequestedResources"
+    },
+    "network_profile": {
+      "default": "offline",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Network Profile",
+      "type": "string"
+    },
+    "secret_profiles": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Secret Profiles",
+      "type": "array"
+    },
+    "side_effect_classification": {
+      "default": "none",
+      "enum": [
+        "none",
+        "idempotent",
+        "non_idempotent"
+      ],
+      "title": "Side Effect Classification",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "idempotency_key",
+    "execution_reference",
+    "image",
+    "argv",
+    "outputs"
+  ],
+  "title": "ExecutionIntent",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

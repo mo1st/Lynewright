@@ -1,0 +1,121 @@
+{
+  "$defs": {
+    "CorrectionArtifact": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "bytes": {
+          "maximum": 8000000,
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "sha256",
+        "bytes"
+      ],
+      "title": "CorrectionArtifact",
+      "type": "object"
+    },
+    "CorrectionOperation": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "revision": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Revision",
+          "type": "string"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "title": "Arguments",
+          "type": "object"
+        }
+      },
+      "required": [
+        "operation_id",
+        "revision"
+      ],
+      "title": "CorrectionOperation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/CorrectionArtifact"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "validator": {
+      "$ref": "#/$defs/CorrectionOperation"
+    },
+    "corrector": {
+      "$ref": "#/$defs/CorrectionOperation"
+    },
+    "max_repairs": {
+      "default": 2,
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Max Repairs",
+      "type": "integer"
+    },
+    "dispatch_window_seconds": {
+      "default": 1800,
+      "maximum": 3600,
+      "minimum": 60,
+      "title": "Dispatch Window Seconds",
+      "type": "integer"
+    },
+    "max_total_artifact_bytes": {
+      "default": 16000000,
+      "maximum": 32000000,
+      "minimum": 1,
+      "title": "Max Total Artifact Bytes",
+      "type": "integer"
+    },
+    "max_polls": {
+      "default": 120,
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Max Polls",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "artifacts",
+    "validator",
+    "corrector"
+  ],
+  "title": "CorrectionRequest",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

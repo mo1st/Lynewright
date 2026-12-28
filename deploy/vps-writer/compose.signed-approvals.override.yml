@@ -1,0 +1,11 @@
+# Only with "signed_approvals": true. The key goes to the api service, which receives Telegram taps.
+# Never give it to the mcp service: that would remove the protection.
+services:
+  api:
+    environment:
+      LYNEWRIGHT_VPS_APPROVAL_KEY_FILE: /run/lw-vps-approval/approval.key
+    volumes:
+      - type: bind
+        source: /etc/lw-vps-approval
+        target: /run/lw-vps-approval
+        read_only: true

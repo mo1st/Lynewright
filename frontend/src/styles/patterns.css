@@ -1,0 +1,148 @@
+/* Layer 3 of 4 (tokens → elements → patterns → components).
+ *
+ * The few arrangements every screen is made of. Each has one definition here
+ * and two ways in: a component from components/ui (Stack, Cluster, FieldGrid,
+ * Split, Note, CodeBlock) or a plain class name. The older class names used by
+ * screens written before the component library are listed beside the pattern
+ * they mean, so those screens follow the same rules without being rewritten.
+ *
+ * To add a screen: compose these. To add a name: put it in the list of the
+ * pattern it is — `npm run test:styles` fails on a class name that no
+ * stylesheet defines.
+ */
+
+/* Stack — things under each other, evenly spaced. ------------------------- */
+:where(.ui-stack, .page-stack, .settings-form, .account-form, .managed-user-form, .account-section, .integration-subsection,
+  .production-view, .production-page, .production-editor, .production-stage-editor-list, .production-stage-editor, .production-run-detail,
+  .production-review-list, .production-choice-list, .production-events, .mcp-tool-probe, .integration-provenance, .control-plane-region,
+  .builder-prompt, .operator-run-summary, .install-confirmation__summary, .settings-provider-chain) {
+  display: grid; align-content: start; gap: var(--space-4); min-width: 0; margin: 0; padding: 0; list-style: none;
+}
+:where(.ui-stack[data-gap="tight"], .settings-provider-copy, .settings-provider-empty, .production-choice-item, .production-run-card__meta, .url-cell, .operator-local-policy-summary) { display: grid; align-content: start; gap: var(--space-1); min-width: 0; }
+:where(.ui-stack[data-gap="snug"], .settings-provider-chain, .production-events) { gap: var(--space-2); }
+:where(.ui-stack[data-gap="loose"], .page-stack, .production-page) { gap: var(--space-6); }
+/* A stack sizes its children to their content on the cross axis unless they are fields or blocks. */
+:where(.ui-stack, .settings-form, .account-form, .managed-user-form) > :where(button, .ui-button) { justify-self: start; }
+
+/* Cluster — things beside each other that wrap instead of squeezing. ------- */
+:where(.ui-cluster, .action-group, .button-row, .inline-actions, .dialog-actions, .table-actions, .account-actions, .integration-actions,
+  .integration-actions__primary, .integration-actions__secondary, .production-inline-actions, .production-run-actions, .control-plane-component__actions,
+  .mapping-suggestions, .mcp-tool-probe__leaves, .integration-resource-types, .production-line-stats, .settings-provider-meta, .builder-prompt__foot,
+  .tone-picker, .design-tabs, .production-progress) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; list-style: none;
+}
+:where(.ui-cluster[data-align="end"], .dialog-actions) { justify-content: flex-end; }
+:where(.ui-cluster[data-align="between"], .builder-prompt__foot) { justify-content: space-between; }
+:where(.ui-cluster, .action-group, .button-row, .inline-actions) > :where(input, select, .ui-input, .ui-select) { width: auto; flex: 1 1 12rem; }
+:where(.ui-cluster, .action-group, .button-row, .inline-actions, .dialog-actions) > :where(button, .ui-button) { flex: none; }
+
+/* Field grid — fields in as many equal columns as fit, never narrower than a readable field. */
+:where(.ui-field-grid, .settings-grid, .form-grid, .production-form-grid, .production-argument-grid, .production-detail-grid, .operator-capability-grid, .production-run-start) {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); align-items: start; gap: var(--space-4); min-width: 0;
+}
+:where(.ui-field-grid[data-columns="1"], .form-grid--single) { grid-template-columns: minmax(0, 1fr); }
+:where(.ui-field-grid, .settings-grid, .form-grid, .production-form-grid) > :where(.ui-wide, .form-grid__wide, fieldset, .ui-cluster, .action-group, .button-row, p, pre, details, hr) { grid-column: 1 / -1; }
+/* A button that sits in a row of fields lines up with the controls, not with their labels. */
+:where(.ui-field-grid, .settings-grid, .form-grid) > :where(.ui-field-action) { align-self: end; }
+
+/* Card grid — records as cards. */
+:where(.ui-card-grid, .production-line-grid, .production-board, .production-review-layout) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); align-items: start; gap: var(--space-4); min-width: 0; }
+
+/* Field — a name, its control, and a note. -------------------------------- */
+:where(.ui-field, .alert-field, .logs-filter-field, .production-advanced-field, .production-run-variable, .credential-reference-picker) { display: grid; align-content: start; gap: var(--space-1); min-width: 0; color: var(--color-text); font-size: var(--font-size-13); font-weight: 600; }
+:where(.ui-field, .alert-field, .logs-filter-field, .production-advanced-field, .production-run-variable) > :where(small, p) { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-12); font-weight: 400; }
+:where(.ui-choice, .checkbox-row, .production-check-field) { display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--target-min); color: var(--color-text); font-size: var(--font-size-14); font-weight: 400; cursor: pointer; }
+
+/* Split — a title block on one side, its action on the other; wraps when tight. */
+:where(.ui-split, .panel-header, .section-heading, .production-section-heading, .production-stages-heading, .production-detail-heading, .integration-section-header,
+  .production-run-card__top, .settings-provider-chain-item, .operator-list-item, .operator-run-list-item, .operator-approval-item, .control-plane-component, .operator-active-run) {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-width: 0;
+}
+:where(.ui-split, .panel-header, .section-heading, .production-section-heading, .integration-section-header, .settings-provider-chain-item, .operator-list-item, .operator-run-list-item, .operator-approval-item) > :where(:first-child) { flex: 1 1 14rem; }
+:where(.panel-header, .section-heading, .production-section-heading, .integration-section-header) :where(p) { margin-block-start: var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-13); }
+
+/* Surface — one raised box per meaningful group. -------------------------- */
+:where(.ui-surface, .panel, .production-line-card, .production-run-card, .production-board-column, .production-gate, .production-operation-review,
+  .integration-draft-panel, .integration-file-panel, .settings-provider-chain-item, .operator-list-item, .operator-run-list-item, .operator-approval-item,
+  .operator-active-run, .control-plane-component, .production-review-queue) {
+  min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); background: var(--color-surface-raised);
+}
+:where(.ui-surface, .panel, .production-line-card, .production-run-card, .production-board-column, .production-gate, .production-operation-review, .integration-draft-panel, .integration-file-panel, .production-review-queue) { display: grid; align-content: start; gap: var(--space-4); }
+:where(.ui-surface[data-tone="quiet"], .settings-provider-chain-item, .operator-list-item, .operator-run-list-item, .operator-approval-item, .control-plane-component, .operator-active-run) { border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); background: var(--color-surface); }
+
+/* Text roles. -------------------------------------------------------------- */
+:where(.ui-muted, .muted-text, .production-muted, .builder-prompt__hint, .builder-prompt__count, .operator-run-freshness, .url-domain, .production-not-served) { color: var(--color-text-muted); font-size: var(--font-size-13); font-weight: 400; }
+:where(.ui-eyebrow, .eyebrow, .production-eyebrow) { color: var(--color-text-muted); font-size: var(--font-size-12); font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; }
+:where(.ui-mono, .mono-text, .url-full, .production-reference) { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--font-size-13); }
+:where(.ui-title, .settings-provider-title) { color: var(--color-text); font-size: var(--font-size-14); font-weight: 650; }
+:where(.ui-truncate, .text-truncate) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(.text-clamp) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--clamp-lines, 3); }
+:where(.link-button, .clamp-toggle, .url-open-link) { display: inline; min-height: 0; border: 0; padding: 0; background: transparent; color: var(--color-accent); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer; }
+
+/* Notes — a message about the thing next to it. ---------------------------- */
+:where(.ui-note, .callout, .status-message, .form-success, .warning-message, .error-message, .form-error, .production-error, .operator-load-error, .ai-readiness-notice) {
+  margin: 0; border: 1px solid var(--color-border); border-inline-start-width: 3px; border-radius: var(--radius-md); padding: var(--space-2) var(--space-3);
+  background: var(--color-surface); color: var(--color-text); font-size: var(--font-size-13); font-weight: 400; line-height: var(--line-height-normal);
+}
+:where(.ui-note[data-tone="success"], .status-message, .form-success) { border-color: var(--color-success); background: var(--color-success-bg); }
+:where(.ui-note[data-tone="warning"], .callout--warning, .warning-message) { border-color: var(--color-warning); background: var(--color-warning-bg); }
+:where(.ui-note[data-tone="danger"], .callout--danger, .error-message, .form-error, .production-error, .operator-load-error) { border-color: var(--color-danger); background: var(--color-danger-bg); }
+:where(.ui-note, .callout) > :where(strong:first-child) { display: block; margin-block-end: var(--space-1); }
+
+/* Output — what a project produced: text, data, media. One frame for all of it. */
+:where(.ui-output, .production-output, .production-typed-output, .production-media-preview, .log-details) { display: grid; align-content: start; gap: var(--space-2); min-width: 0; }
+:where(.ui-code, .json-preview, .log-payload) { max-width: 100%; max-height: 24rem; margin: 0; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3); background: var(--color-surface); color: var(--color-text); font-family: var(--font-mono); font-size: var(--font-size-12); line-height: var(--line-height-normal); white-space: pre-wrap; overflow-wrap: anywhere; }
+:where(.ui-output, .production-output, .production-typed-output, .production-media-preview) :where(img, video) { max-height: 28rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); object-fit: contain; }
+:where(.ui-output, .production-output, .production-typed-output, .production-media-preview) :where(audio) { width: min(100%, 28rem); }
+
+/* Wide tables scroll inside their own frame, never the page. --------------- */
+:where(.ui-table-frame, .table-wrap, .integration-table-wrap) { max-width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+:where(.ui-table-frame, .table-wrap) > :where(table) { min-width: 100%; }
+:where(.responsive-record-table, .confirmation-table, .integration-record-table) :where(td) { overflow-wrap: anywhere; }
+
+/* Disclosure — optional detail behind a named toggle. ---------------------- */
+:where(.ui-disclosure, .settings-advanced) { border-block-start: 1px solid var(--color-border); padding-block-start: var(--space-2); }
+:where(.ui-disclosure, .settings-advanced)[open] { display: grid; gap: var(--space-3); }
+
+/* Overlays written before the Dialog component. ---------------------------- */
+:where(.modal-backdrop, .install-confirmation-backdrop) { position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--color-scrim) 56%, transparent); }
+:where(.modal-panel, .modal-card, .install-confirmation) { display: grid; align-content: start; gap: var(--space-4); width: min(36rem, 100%); max-height: min(90vh, 52rem); overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-6); background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-md); }
+:where(.operator-automation-dialog, .operator-profile-dialog) { width: min(48rem, 100%); }
+
+/* Empty state — nothing to show yet, and what to do about it. -------------- */
+:where(.ui-page-state) { display: grid; justify-items: start; gap: var(--space-3); min-width: 0; border: 1px dashed var(--color-border); border-radius: var(--radius-md); padding: var(--space-4); background: var(--color-surface); }
+:where(.ui-page-state__icon) { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 50%; background: var(--color-surface-raised); color: var(--color-text-muted); }
+:where(.ui-page-state, .settings-provider-empty) :where(p, span) { color: var(--color-text-muted); font-size: var(--font-size-13); }
+
+/* Badge written before the Badge component. -------------------------------- */
+:where(.ui-badge, .integration-status) { display: inline-flex; min-height: 1.5rem; align-items: center; gap: var(--space-1); border: 1px solid var(--color-border); border-radius: 999px; padding: 0 var(--space-2); background: var(--color-surface); color: var(--color-text-secondary); font-size: var(--font-size-12); font-weight: 650; line-height: 1.2; white-space: nowrap; }
+:where(.ui-badge--attention) { border-color: transparent; background: var(--color-warning-bg); color: var(--color-warning); }
+:where(.ui-badge--critical) { border-color: transparent; background: var(--color-danger-bg); color: var(--color-danger); }
+
+/* Charts — small, quiet, readable without colour. -------------------------- */
+:where(.ui-chart) { display: grid; gap: var(--space-3); min-width: 0; margin: 0; }
+:where(.ui-chart) > :where(figcaption) { display: grid; gap: var(--space-1); }
+:where(.ui-chart) > :where(figcaption) > :where(span) { color: var(--color-text-muted); font-size: var(--font-size-13); }
+:where(.ui-chart) :where(svg) { width: 100%; height: auto; max-height: 16rem; overflow: visible; }
+:where(.ui-chart__table) { font-size: var(--font-size-13); }
+:where(.ui-chart__axis) { stroke: var(--color-border); fill: none; }
+:where(.ui-chart__marker) { fill: var(--color-accent); }
+:where(.ui-chart__anomaly) { fill: var(--color-danger); }
+:where(.ui-chart__legend) { display: flex; flex-wrap: wrap; gap: var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-12); }
+:where(.ui-bar-chart, .ui-bar-list) { display: grid; gap: var(--space-2); min-width: 0; }
+:where(.ui-bar-list) > :where(div) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4rem, 2fr) auto; align-items: center; gap: var(--space-3); font-size: var(--font-size-13); }
+:where(.ui-bar-list) :where(i) { display: block; height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--color-surface); }
+:where(.ui-bar-list) :where(b) { display: block; height: 100%; border-radius: inherit; background: var(--color-accent); }
+:where(.ui-donut) { display: inline-grid; width: 7rem; aspect-ratio: 1; place-content: center; justify-items: center; border-radius: 50%; background: radial-gradient(closest-side, var(--color-surface-raised) 76%, transparent 77%), conic-gradient(var(--color-accent) var(--gauge-value, 0%), var(--color-surface) 0); text-align: center; }
+:where(.ui-donut) > :where(span) { color: var(--color-text-muted); font-size: var(--font-size-12); }
+:where(.ui-sparkline) { display: inline-block; width: 6rem; height: 1.5rem; color: var(--color-accent); vertical-align: middle; }
+
+/* The remaining older names, each mapped to the pattern it is. ------------- */
+:where(.integrations-page, .production-timeline, .logs-search) { display: grid; align-content: start; gap: var(--space-4); min-width: 0; margin: 0; padding: 0; list-style: none; }
+:where(.credential-reference-picker__add, .production-run-action) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+:where(.integration-actions--compact) { gap: var(--space-1); }
+:where(.control-plane-component__value) { color: var(--color-text); font-size: var(--font-size-14); font-weight: 650; overflow-wrap: anywhere; }
+:where(.production-choice-evidence) { color: var(--color-text-muted); font-size: var(--font-size-13); }
+:where(.integration-selected, .mcp-tool-probe__leaf) { min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); background: var(--color-surface); }
+:where(.app-message__text) { min-width: 0; flex: 1; }
+:where(.app-message__dismiss) { flex: none; }

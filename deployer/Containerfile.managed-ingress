@@ -1,0 +1,15 @@
+# Build only through the reviewed, digest-pinned managed ingress package process.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+COPY deployer/requirements-managed-ingress.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY deployer/managed_ingress_data.py /opt/lynewright/managed_ingress_data.py
+COPY deployer/managed_ingress_engine.py /opt/lynewright/managed_ingress_engine.py
+COPY deployer/managed_ingress_activation_contract.py /opt/lynewright/managed_ingress_activation_contract.py
+COPY deployer/managed_ingress_control_client.py /opt/lynewright/managed_ingress_control_client.py
+ARG LYNEWRIGHT_RELEASE_VERSION
+LABEL org.opencontainers.image.version=$LYNEWRIGHT_RELEASE_VERSION
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["python", "-I", "/opt/lynewright/managed_ingress_data.py"]
+CMD []

@@ -1,0 +1,25 @@
+.panel { display: grid; min-width: 0; gap: var(--space-5); }
+.clientIdentity { display: grid; min-width: 0; gap: var(--space-1); }
+.clientIdentity > strong { overflow-wrap: anywhere; }
+.clientIdentity > small { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); color: var(--color-text-muted); }
+.explainer, .muted { margin: 0; color: var(--color-text-muted); }
+.connection { display: grid; min-width: 0; gap: var(--space-2); max-width: 42rem; }
+.connectionWarning { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-13); }
+.actions, .dialogActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.dialogActions { justify-content: flex-end; }
+.form { display: grid; min-width: 0; gap: var(--space-4); }
+.scopeList { display: grid; gap: var(--space-2); margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3); }
+.scopeList legend { padding-inline: var(--space-1); font-weight: 600; }
+.error { margin: 0; color: var(--color-danger); }
+.plan { display: grid; min-width: 0; gap: var(--space-3); padding: var(--space-4); border: 1px solid color-mix(in srgb, var(--color-border) 35%, transparent); border-radius: var(--radius-md); }
+.plan h3, .plan p { margin: 0; }
+.plan h3 { font-size: var(--font-size-16); }
+.plan details { min-width: 0; }
+.plan summary { cursor: pointer; padding-block: var(--space-3); min-height: var(--target-min); box-sizing: border-box; font-size: var(--font-size-13); color: var(--color-text-secondary); }
+.plan pre { overflow: auto; max-height: 20rem; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface); font-size: var(--font-size-12); }
+.plainList { display: grid; min-width: 0; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.warning { margin: 0; color: var(--color-warning); font-weight: 600; }
+.confirm { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); }
+.choice { display: grid; min-width: 0; gap: var(--space-2); max-width: 32rem; }
+.choice p { margin: 0; }
+.question { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

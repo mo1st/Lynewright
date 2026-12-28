@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use Lynewright in your work, you can cite it like this."
+title: Lynewright
+type: software
+abstract: "Self-hosted workflow automation with human review: connect APIs, open-source tools and AI models into step-by-step lines, and let AI assistants run them within limits you set."
+authors:
+  - name: "Lynewright maintainers"
+repository-code: "https://github.com/mo1st/Lynewright"
+license: AGPL-3.0-or-later
+keywords:
+  - workflow automation
+  - human in the loop
+  - self-hosted
+  - Model Context Protocol
+  - AI agents
+  - orchestration

@@ -1,0 +1,170 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "deployment_id": {
+      "pattern": "^dep_[a-f0-9]{32}$",
+      "title": "Deployment Id",
+      "type": "string"
+    },
+    "replaces_deployment_id": {
+      "anyOf": [
+        {
+          "pattern": "^dep_[a-f0-9]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Replaces Deployment Id"
+    },
+    "tenant_id": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Project Id",
+      "type": "string"
+    },
+    "integration_id": {
+      "maxLength": 160,
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+      "title": "Integration Id",
+      "type": "string"
+    },
+    "worker_id": {
+      "pattern": "^dw_[a-f0-9]{32}$",
+      "title": "Worker Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "package",
+        "container"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "image": {
+      "maxLength": 2048,
+      "pattern": "^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9/._-]*@sha256:[a-f0-9]{64}$",
+      "title": "Image",
+      "type": "string"
+    },
+    "manifest_module": {
+      "maxLength": 240,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+      "title": "Manifest Module",
+      "type": "string"
+    },
+    "manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "recipe_sha256": {
+      "default": "8c168e6fb5c7aa8df8b402022f7f4fbbc7cffc942ba231131cc8e21191b8254c",
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Recipe Sha256",
+      "type": "string"
+    },
+    "wheel_filename": {
+      "anyOf": [
+        {
+          "maxLength": 240,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wheel Filename"
+    },
+    "wheel_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wheel Sha256"
+    },
+    "wheel_bytes": {
+      "anyOf": [
+        {
+          "maximum": 100000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wheel Bytes"
+    },
+    "cpu_millis": {
+      "maximum": 8000,
+      "minimum": 100,
+      "title": "Cpu Millis",
+      "type": "integer"
+    },
+    "memory_bytes": {
+      "maximum": 8589934592,
+      "minimum": 134217728,
+      "title": "Memory Bytes",
+      "type": "integer"
+    },
+    "pids": {
+      "maximum": 1024,
+      "minimum": 16,
+      "title": "Pids",
+      "type": "integer"
+    },
+    "tmp_bytes": {
+      "default": 268435456,
+      "maximum": 536870912,
+      "minimum": 1048576,
+      "title": "Tmp Bytes",
+      "type": "integer"
+    },
+    "egress": {
+      "const": "none",
+      "default": "none",
+      "title": "Egress",
+      "type": "string"
+    }
+  },
+  "required": [
+    "deployment_id",
+    "tenant_id",
+    "project_id",
+    "integration_id",
+    "worker_id",
+    "kind",
+    "image",
+    "manifest_module",
+    "manifest_sha256",
+    "cpu_millis",
+    "memory_bytes",
+    "pids"
+  ],
+  "title": "DeploymentIntent",
+  "type": "object"
+}

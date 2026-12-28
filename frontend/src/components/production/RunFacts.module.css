@@ -1,0 +1,9 @@
+.title { margin: 0; font-size: var(--font-size-18); }
+.text { margin: 0; overflow-wrap: anywhere; }
+.technical { min-width: 0; }
+.technical summary { width: fit-content; color: var(--color-text-secondary); cursor: pointer; font-size: var(--font-size-13); }
+.technical > :not(summary) { margin-block-start: var(--space-2); }
+/* :any-link outranks the colour of plain links. */
+.chatLink:any-link { display: inline-flex; min-height: 2.5rem; align-items: center; gap: var(--space-2); border-radius: var(--radius-md); padding: 0 var(--space-4); background: var(--color-accent); color: var(--color-accent-contrast); font-size: var(--font-size-14); font-weight: 600; text-decoration: none; }
+.chatLink:any-link:hover { background: var(--color-accent-hover); }
+.chatLink:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

@@ -1,0 +1,265 @@
+/* Page selectors that use stable global class names, scoped under the dashboard root.
+   New components use local CSS Module classes. Tokens live in tokens.css: this file
+   must not declare variables. */
+
+.legacyDashboardRoot { min-width: 0; min-height: 100vh; }
+
+:local(.legacyDashboardRoot) :global(*) {
+  box-sizing: border-box;
+}
+
+:local(.legacyDashboardRoot) :global(button:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+:local(.legacyDashboardRoot) :global(a) {
+  color: var(--color-info);
+  text-decoration-thickness: 1px;
+}
+
+:local(.legacyDashboardRoot) :global(.action-group) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+:local(.legacyDashboardRoot) :global(.page-stack) {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+/* Grid and flex children default to `min-width: auto` and then refuse to shrink,
+   which lets one long id, URL or name push controls out of the panel. */
+
+:local(.legacyDashboardRoot) :global(.page-stack > *) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+:local(.legacyDashboardRoot) :global(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+:local(.legacyDashboardRoot) :global(th), :local(.legacyDashboardRoot) :global(td) {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--color-surface);
+  text-align: start;
+  vertical-align: top;
+  font-size: 0.88rem;
+}
+
+:local(.legacyDashboardRoot) :global(th) {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  background: var(--color-surface);
+}
+
+:local(.legacyDashboardRoot) :global(tbody tr:last-child td) {
+  border-bottom: 0;
+}
+
+:local(.legacyDashboardRoot) :global(.muted-text) {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 760px) {
+  :local(.legacyDashboardRoot) :global(.search-input) { width: 100%; min-width: 0; }
+}
+:local(.legacyDashboardRoot) :global(.confirm-dialog) {
+  width: min(30rem, 100%);
+  display: grid;
+  gap: 10px;
+}
+
+:local(.legacyDashboardRoot) :global(.confirm-dialog h2) {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+:local(.legacyDashboardRoot) :global(.confirm-dialog p) {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+:local(.legacyDashboardRoot) :global(.confirm-dialog__actions) {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+/* Press feedback. Navigation items behave as links, so they are left out. */
+:local(.legacyDashboardRoot) :global(button:not(.nav-item, .ui-nav-item, .mobile-nav-item):active:not(:disabled)), :local(.legacyDashboardRoot) :global(.secondary-button:active:not(:disabled)) {
+  transform: scale(0.97);
+}
+
+:local(.legacyDashboardRoot) :global(.page-stack), :local(.legacyDashboardRoot) :global(.panel) {
+  border-color: var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+:local(.legacyDashboardRoot) :global(.panel p), :local(.legacyDashboardRoot) :global(.panel-header p), :local(.legacyDashboardRoot) :global(.muted-text) {
+  color: var(--color-text-muted);
+}
+:local(.legacyDashboardRoot) :global(.account-page), :local(.legacyDashboardRoot) :global(.managed-users-page) {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: var(--space-6);
+}
+:local(.legacyDashboardRoot) :global(.account-section), :local(.legacyDashboardRoot) :global(.managed-users-section) { min-width: 0; }
+:local(.legacyDashboardRoot) :global(.account-actions), :local(.legacyDashboardRoot) :global(.managed-user-actions), :local(.legacyDashboardRoot) :global(.dialog-actions) {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+:local(.legacyDashboardRoot) :global(.managed-user-email) {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+:local(.legacyDashboardRoot) :global(.managed-user-email > strong) { overflow-wrap: anywhere; }
+:local(.legacyDashboardRoot) :global(.managed-user-actions .ui-button--sm) { white-space: nowrap; }
+
+@media (max-width: 760px) {
+  :local(.legacyDashboardRoot) :global(.search-input) {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* Stacked grids keep natural row heights when the grid sits in a taller container. */
+:local(.legacyDashboardRoot) :global(.settings-form), :local(.legacyDashboardRoot) :global(.connection-card) {
+  align-content: start;
+}
+
+/* The prose yields so the action beside it keeps its size. */
+
+:local(.legacyDashboardRoot) :global(.section-heading > div:first-child) {
+  min-width: 0;
+}
+:local(.legacyDashboardRoot) :global(.ui-button), :local(.legacyDashboardRoot) :global(.ui-icon-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding-inline: var(--space-4);
+  font-weight: 750;
+  cursor: pointer;
+}
+:local(.legacyDashboardRoot) :global(.ui-button:disabled), :local(.legacyDashboardRoot) :global(.ui-icon-button:disabled) { cursor: not-allowed; opacity: 0.55; }
+:local(.legacyDashboardRoot) :global(.ui-button--primary) { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-contrast); box-shadow: none; }
+:local(.legacyDashboardRoot) :global(.ui-button--primary:hover:not(:disabled)) { border-color: var(--color-accent-hover); background: var(--color-accent-hover); }
+:local(.legacyDashboardRoot) :global(.ui-button--secondary) { border-color: var(--color-border-strong); background: var(--color-surface-raised); color: var(--color-text); }
+:local(.legacyDashboardRoot) :global(.ui-button--ghost), :local(.legacyDashboardRoot) :global(.ui-button--quiet) { border-color: transparent; background: transparent; color: var(--color-text-secondary); }
+:local(.legacyDashboardRoot) :global(.ui-button--ghost:hover:not(:disabled)), :local(.legacyDashboardRoot) :global(.ui-button--quiet:hover:not(:disabled)) { background: var(--color-surface); }
+:local(.legacyDashboardRoot) :global(.ui-button--danger) { border-color: var(--color-danger); background: transparent; color: var(--color-danger); }
+:local(.legacyDashboardRoot) :global(.ui-button--danger:hover:not(:disabled)) { background: var(--color-danger-bg); }
+:local(.legacyDashboardRoot) :global(.ui-button--danger-confirm) { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-accent-contrast); }
+:local(.legacyDashboardRoot) :global(.ui-button--sm) { min-height: 2rem; padding-inline: var(--space-3); font-size: var(--font-size-13); }
+:local(.legacyDashboardRoot) :global(.ui-button--md) { min-height: 2.5rem; }
+:local(.legacyDashboardRoot) :global(.ui-icon-button) { width: var(--target-min); min-height: var(--target-min); padding: 0; border-color: transparent; background: transparent; color: var(--color-text-secondary); }
+:local(.legacyDashboardRoot) :global(.ui-icon-button:hover:not(:disabled)) { background: var(--color-surface); color: var(--color-text); }
+:local(.legacyDashboardRoot) :global(.action-group), :local(.legacyDashboardRoot) :global(.inline-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+:local(.legacyDashboardRoot) :global(.action-group), :local(.legacyDashboardRoot) :global(.inline-actions) { gap: var(--space-2); }
+
+@media (max-width: 760px) {
+  :local(.legacyDashboardRoot) :global(.mobile-nav-item) {
+    display: flex;
+    min-width: 0;
+    min-height: 3.75rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+}
+
+/* Shell navigation is not an action button. */
+:local(.legacyDashboardRoot) :global(button.mobile-nav-item) {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+/* Shared primitives keep their own variant palette above the rules earlier in this file. */
+:local(.legacyDashboardRoot) :global(.ui-button) { font-weight: 650; }
+:local(.legacyDashboardRoot) :global(.ui-button--primary) { background: var(--color-accent); color: var(--color-accent-contrast); }
+:local(.legacyDashboardRoot) :global(.ui-button--secondary) { border-color: var(--color-border-strong); background: var(--color-surface-raised); color: var(--color-text); }
+:local(.legacyDashboardRoot) :global(.ui-button--ghost), :local(.legacyDashboardRoot) :global(.ui-button--quiet) { background: transparent; color: var(--color-text-secondary); }
+:local(.legacyDashboardRoot) :global(.ui-button--danger) { border-color: var(--color-danger); background: transparent; color: var(--color-danger); }
+:local(.legacyDashboardRoot) :global(.ui-button--danger-confirm) { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-accent-contrast); }
+:local(.legacyDashboardRoot) :global(.ui-button--sm) { min-height: 2rem; padding-inline: var(--space-3); font-size: var(--font-size-13); }
+:local(.legacyDashboardRoot) :global(.ui-button--md) { min-height: 2.5rem; }
+:local(.legacyDashboardRoot) :global(.ui-icon-button) { min-height: var(--target-min); border-color: transparent; background: transparent; color: var(--color-text-secondary); }
+:local(.legacyDashboardRoot) :global(.ui-icon-button:hover:not(:disabled)) { background: var(--color-surface); color: var(--color-text); }
+:local(.legacyDashboardRoot) :global(.signed-list-card-trigger.ui-button) {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  align-items: initial;
+  justify-content: initial;
+  gap: var(--space-3);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  text-align: start;
+}
+:local(.legacyDashboardRoot) :global([role="tab"]) { flex: 0 0 auto; min-height: 2.75rem; border: 0; border-block-end: 2px solid transparent; border-radius: 0; background: transparent; color: var(--color-text-muted); padding: 0 var(--space-1); white-space: nowrap; }
+:local(.legacyDashboardRoot) :global([role="tab"]:hover:not(:disabled)) { background: transparent; color: var(--color-text); }
+:local(.legacyDashboardRoot) :global([role="tab"][aria-selected="true"]) { border-block-end-color: var(--color-accent); background: transparent; color: var(--color-text); font-weight: 650; }
+:local(.legacyDashboardRoot) :global(.table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+}
+:local(.legacyDashboardRoot) :global(.integration-table-wrap) { min-width: 0; }
+:local(.legacyDashboardRoot) :global(.integration-record-table) { width: 100%; min-width: 52rem; }
+:local(.legacyDashboardRoot) :global(.integration-record-table th:last-child), :local(.legacyDashboardRoot) :global(.integration-record-table td:last-child) { min-width: 15rem; }
+:local(.legacyDashboardRoot) :global(.integration-record-table td) { vertical-align: top; }
+:local(.legacyDashboardRoot) :global(.integration-record-table td > strong), :local(.legacyDashboardRoot) :global(.integration-record-table td > small) { display: block; }
+:local(.legacyDashboardRoot) :global(.integration-record-table td > small) { margin-block-start: var(--space-1); overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  :local(.legacyDashboardRoot) :global(.table-wrap:has(.responsive-record-table)) { overflow: visible; border: 0; }
+  :local(.legacyDashboardRoot) :global(.responsive-record-table), :local(.legacyDashboardRoot) :global(.responsive-record-table tbody) { display: block; min-width: 0; }
+  :local(.legacyDashboardRoot) :global(.responsive-record-table thead) { display: none; }
+  :local(.legacyDashboardRoot) :global(.responsive-record-table tr) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-raised); }
+  :local(.legacyDashboardRoot) :global(.responsive-record-table tr + tr) { margin-top: var(--space-3); }
+  :local(.legacyDashboardRoot) :global(.responsive-record-table td) { display: block; min-width: 0; padding: 0; border: 0; }
+  :local(.legacyDashboardRoot) :global(.responsive-record-table td::before) { content: attr(data-label); display: block; margin-bottom: var(--space-1); color: var(--color-text-muted); font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  :local(.legacyDashboardRoot) :global(.responsive-record-table td:first-child), :local(.legacyDashboardRoot) :global(.responsive-record-table td:last-child) { grid-column: 1 / -1; }
+}

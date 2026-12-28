@@ -1,0 +1,15 @@
+[Unit]
+Description=Lynewright server writer socket
+
+[Socket]
+ListenStream=/run/lw-vps-writer/writer.sock
+# Created as root:root 0600, then handed to the MCP process. SocketUser= cannot be used: in rootless Podman that user id
+# has no account name on the host, and systemd refuses to start the socket (status 217/USER).
+SocketMode=0600
+ExecStartPost=/usr/bin/chown @MCP_UID@:root /run/lw-vps-writer/writer.sock
+DirectoryMode=0755
+Accept=no
+Service=lw-vps-writer.service
+
+[Install]
+WantedBy=sockets.target

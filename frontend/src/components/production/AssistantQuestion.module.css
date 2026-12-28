@@ -1,0 +1,5 @@
+.question { display: grid; min-width: 0; gap: var(--space-4); margin-block-start: var(--space-4); }
+.question p { margin: 0; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--line-height-normal); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.error { color: var(--color-danger); }

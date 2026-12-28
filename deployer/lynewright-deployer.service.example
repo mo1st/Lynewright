@@ -1,0 +1,25 @@
+[Unit]
+Description=Lynewright approved integration deployment worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Replace these operator-owned paths. Keep the runtime directory short enough
+# for a Linux Unix socket (the worker validates this before accepting work).
+WorkingDirectory=/opt/lynewright-release
+EnvironmentFile=%h/.config/lynewright/deployer.env
+ExecStart=/opt/lynewright-release/deployer-venv/bin/python -m deployer.worker
+Restart=on-failure
+RestartSec=10
+# Preserve the owned containers when only the controller is restarted.
+KillMode=process
+TimeoutStopSec=20
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=30
+
+[Install]
+WantedBy=default.target

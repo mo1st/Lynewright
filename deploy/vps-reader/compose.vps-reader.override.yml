@@ -1,0 +1,12 @@
+services:
+  mcp:
+    environment:
+      LYNEWRIGHT_VPS_READER_SOCKET: /run/lw-vps-reader/reader.sock
+      LYNEWRIGHT_VPS_MODE: readonly
+    volumes:
+      # Bind the directory, not the socket file: systemd re-creates the socket
+      # inode when lw-vps-reader.socket restarts, which would leave a file bind stale.
+      - type: bind
+        source: /run/lw-vps-reader
+        target: /run/lw-vps-reader
+        read_only: true

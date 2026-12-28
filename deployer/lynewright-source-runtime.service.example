@@ -1,0 +1,24 @@
+[Unit]
+Description=Lynewright private source MCP hosting and relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/lynewright-release
+EnvironmentFile=%h/.config/lynewright/source-worker.env
+ExecStart=/opt/lynewright-release/deployer-venv/bin/python -m deployer.source_runtime_worker
+Restart=on-failure
+RestartSec=10
+# Reconciliation inspects the owned container; it never blindly restarts it.
+KillMode=process
+TimeoutStopSec=20
+UMask=0077
+MemoryMax=512M
+CPUQuota=100%
+TasksMax=256
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=30
+
+[Install]
+WantedBy=default.target

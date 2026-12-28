@@ -1,0 +1,341 @@
+{
+  "$defs": {
+    "SourceToolchain": {
+      "additionalProperties": false,
+      "properties": {
+        "builder_image": {
+          "maxLength": 2048,
+          "pattern": "^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9/._-]*@sha256:[a-f0-9]{64}$",
+          "title": "Builder Image",
+          "type": "string"
+        },
+        "node_version": {
+          "maxLength": 128,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+          "title": "Node Version",
+          "type": "string"
+        },
+        "npm_version": {
+          "maxLength": 128,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+          "title": "Npm Version",
+          "type": "string"
+        },
+        "runtime_image": {
+          "maxLength": 2048,
+          "pattern": "^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9/._-]*@sha256:[a-f0-9]{64}$",
+          "title": "Runtime Image",
+          "type": "string"
+        },
+        "target_platform": {
+          "enum": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "title": "Target Platform",
+          "type": "string"
+        }
+      },
+      "required": [
+        "builder_image",
+        "runtime_image",
+        "target_platform",
+        "node_version",
+        "npm_version"
+      ],
+      "title": "SourceToolchain",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Fresh, worker-reported limits used to reject incompatible builds early.\n\nThis contract does not claim a worker is ready merely because it can emit\nthe document. The caller must authenticate the worker, verify freshness,\nand compare the advertised recipe digest to the reviewed recipe.",
+  "properties": {
+    "active_builds": {
+      "default": 0,
+      "maximum": 64,
+      "minimum": 0,
+      "title": "Active Builds",
+      "type": "integer"
+    },
+    "builder_images": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Builder Images",
+      "type": "array"
+    },
+    "cgroup_v2": {
+      "default": false,
+      "title": "Cgroup V2",
+      "type": "boolean"
+    },
+    "default_build_disk_bytes": {
+      "anyOf": [
+        {
+          "maximum": 10000000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Build Disk Bytes"
+    },
+    "default_build_timeout_seconds": {
+      "anyOf": [
+        {
+          "maximum": 3600,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Build Timeout Seconds"
+    },
+    "default_cpu_millis": {
+      "anyOf": [
+        {
+          "maximum": 8000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Cpu Millis"
+    },
+    "default_memory_bytes": {
+      "anyOf": [
+        {
+          "maximum": 8589934592,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Memory Bytes"
+    },
+    "enforceable_storage_quota": {
+      "default": false,
+      "title": "Enforceable Storage Quota",
+      "type": "boolean"
+    },
+    "host_cpu_millis": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Host Cpu Millis"
+    },
+    "host_memory_bytes": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Host Memory Bytes"
+    },
+    "host_reserved_memory_bytes": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Host Reserved Memory Bytes"
+    },
+    "max_build_disk_bytes": {
+      "default": 0,
+      "maximum": 10000000000,
+      "minimum": 0,
+      "title": "Max Build Disk Bytes",
+      "type": "integer"
+    },
+    "max_build_timeout_seconds": {
+      "default": 0,
+      "maximum": 3600,
+      "minimum": 0,
+      "title": "Max Build Timeout Seconds",
+      "type": "integer"
+    },
+    "max_concurrent_builds": {
+      "default": 0,
+      "maximum": 64,
+      "minimum": 0,
+      "title": "Max Concurrent Builds",
+      "type": "integer"
+    },
+    "max_cpu_millis": {
+      "default": 0,
+      "maximum": 8000,
+      "minimum": 0,
+      "title": "Max Cpu Millis",
+      "type": "integer"
+    },
+    "max_memory_bytes": {
+      "default": 0,
+      "maximum": 8589934592,
+      "minimum": 0,
+      "title": "Max Memory Bytes",
+      "type": "integer"
+    },
+    "max_pids": {
+      "default": 0,
+      "maximum": 1024,
+      "minimum": 0,
+      "title": "Max Pids",
+      "type": "integer"
+    },
+    "max_retained_builds": {
+      "anyOf": [
+        {
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Retained Builds"
+    },
+    "observed_at": {
+      "minimum": 0,
+      "title": "Observed At",
+      "type": "integer"
+    },
+    "offline_build_network": {
+      "default": false,
+      "title": "Offline Build Network",
+      "type": "boolean"
+    },
+    "platforms": {
+      "items": {
+        "enum": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Platforms",
+      "type": "array"
+    },
+    "recipe_sha256_digests": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Recipe Sha256 Digests",
+      "type": "array"
+    },
+    "recipe_versions": {
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 16,
+      "title": "Recipe Versions",
+      "type": "array"
+    },
+    "retained_builds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retained Builds"
+    },
+    "rootless_podman": {
+      "default": false,
+      "title": "Rootless Podman",
+      "type": "boolean"
+    },
+    "runtime_images": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Runtime Images",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_build_enabled": {
+      "title": "Source Build Enabled",
+      "type": "boolean"
+    },
+    "source_derivation_supported": {
+      "default": false,
+      "title": "Source Derivation Supported",
+      "type": "boolean"
+    },
+    "toolchains": {
+      "items": {
+        "$ref": "#/$defs/SourceToolchain"
+      },
+      "maxItems": 16,
+      "title": "Toolchains",
+      "type": "array"
+    },
+    "transports": {
+      "items": {
+        "enum": [
+          "mcp_http",
+          "mcp_stdio"
+        ],
+        "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Transports",
+      "type": "array"
+    },
+    "worker_id": {
+      "pattern": "^dw_[a-f0-9]{32}$",
+      "title": "Worker Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "worker_id",
+    "observed_at",
+    "source_build_enabled"
+  ],
+  "title": "SourceBuildWorkerCapabilities",
+  "type": "object"
+}

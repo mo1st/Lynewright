@@ -1,0 +1,73 @@
+.linkRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-end: var(--space-2);
+}
+
+/* On a phone the link lives in the More menu, so no row pushes the title down. */
+@media (max-width: 48rem) {
+  .linkRow {
+    display: none;
+  }
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  padding-inline: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+.link:focus-visible,
+.topic:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.topics {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 72ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topic {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.topic:hover {
+  background: var(--color-surface);
+}
+
+.topic span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+}
+
+.article {
+  max-width: 72ch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: var(--line-height-relaxed);
+}
+
+.article h2 {
+  margin-block: var(--space-5) var(--space-2);
+  font-size: var(--font-size-16);
+}
+
+.article li {
+  margin-block-end: var(--space-1);
+}
