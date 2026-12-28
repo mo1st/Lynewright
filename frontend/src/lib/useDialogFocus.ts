@@ -1,4 +1,4 @@
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 const FOCUSABLE = [
   "a[href]",
@@ -25,6 +25,10 @@ export function useDialogFocus(
   options: FocusManagementOptions = {},
 ): void {
   const { trap = true, initialFocusRef, restoreFocusRef } = options;
+  // Most callers pass a new onClose on every render. It must not start the effect below again:
+  // that would move the cursor to the first button after every letter typed in the dialog.
+  const latestOnClose = useRef(onClose);
+  useEffect(() => { latestOnClose.current = onClose; });
 
   useEffect(() => {
     if (!open) return;
@@ -46,7 +50,7 @@ export function useDialogFocus(
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        latestOnClose.current();
         return;
       }
       if (!trap || event.key !== "Tab") return;
@@ -79,5 +83,5 @@ export function useDialogFocus(
         : restoreFocusRef?.current;
       if (restore?.isConnected && !restore.matches(":disabled")) restore.focus();
     };
-  }, [containerRef, initialFocusRef, onClose, open, restoreFocusRef, trap]);
+  }, [containerRef, initialFocusRef, open, restoreFocusRef, trap]);
 }

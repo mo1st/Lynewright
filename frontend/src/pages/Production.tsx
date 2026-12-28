@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -222,10 +222,7 @@ function OperationArguments({
         writeValue(key, selected, event.target.value === "");
       }}><option value="">Choose…</option>{options.map((item) => <option key={String(item)} value={String(item)}>{String(item)}</option>)}</select></label>;
       if (type === "boolean") return <label className="production-check-field" key={key}><input type="checkbox" checked={Boolean(value)} onChange={(event) => writeValue(key, event.target.checked, false)} />{label}</label>;
-      if (type === "object" || type === "array") return <details className="production-advanced-field" key={key}><summary>{label} · Advanced</summary><textarea aria-label={`${label} JSON`} rows={4} value={value == null ? "" : JSON.stringify(value, null, 2)} placeholder={type === "array" ? "[]" : "{}"} onChange={(event) => {
-        if (!event.target.value.trim()) return writeValue(key, undefined, true);
-        try { writeValue(key, JSON.parse(event.target.value), false); } catch { /* keep the last valid value until the JSON parses */ }
-      }} /></details>;
+      if (type === "object" || type === "array") return <details className="production-advanced-field" key={key}><summary>{label} · Advanced</summary><JsonArgument label={label} value={value} placeholder={type === "array" ? "[]" : "{}"} onValue={(next) => writeValue(key, next, next === undefined)} /></details>;
       return <label key={key}>{label}<input
         aria-label={label}
         type={type === "integer" || type === "number" ? "number" : "text"}
@@ -243,10 +240,38 @@ function OperationArguments({
   </div>;
 }
 
+/**
+ * A JSON box that keeps what is typed, also while it is not complete, and passes on every valid
+ * value. It takes over a value from outside only when that is not the one it just passed on.
+ */
+function JsonArgument({ label, value, placeholder, onValue }: { label: string; value: unknown; placeholder: string; onValue: (value: unknown) => void }) {
+  const [text, setText] = useState(() => value == null ? "" : JSON.stringify(value, null, 2));
+  const [invalid, setInvalid] = useState(false);
+  const passedOn = useRef(value);
+  useEffect(() => {
+    if (passedOn.current === value) return;
+    passedOn.current = value;
+    setText(value == null ? "" : JSON.stringify(value, null, 2));
+    setInvalid(false);
+  }, [value]);
+  const pass = (next: unknown) => { passedOn.current = next; setInvalid(false); onValue(next); };
+  return <><textarea aria-label={`${label} JSON`} aria-invalid={invalid || undefined} rows={4} value={text} placeholder={placeholder} onChange={(event) => {
+    setText(event.target.value);
+    if (!event.target.value.trim()) return pass(undefined);
+    let parsed: unknown;
+    try { parsed = JSON.parse(event.target.value); } catch { setInvalid(true); return; }
+    pass(parsed);
+  }} />{invalid ? <small role="status">This is not complete JSON yet. The last complete value is kept.</small> : null}</>;
+}
+
 function AdvancedDefinition({ draft, onChange }: { draft: Draft; onChange: (next: Draft) => void }) {
   const [text, setText] = useState(() => JSON.stringify(draft.definition, null, 2));
   const [error, setError] = useState("");
+  // What was typed here comes back as the draft. Writing it out again would move the cursor.
+  const typed = useRef(draft.definition);
   useEffect(() => {
+    if (typed.current === draft.definition) return;
+    typed.current = draft.definition;
     setText(JSON.stringify(draft.definition, null, 2));
     setError("");
   }, [draft.definition]);
@@ -258,6 +283,7 @@ function AdvancedDefinition({ draft, onChange }: { draft: Draft; onChange: (next
         const parsed = JSON.parse(event.target.value);
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !Array.isArray(parsed.stages)) throw new Error("Definition needs a stages array.");
         setError("");
+        typed.current = parsed;
         onChange({ ...draft, definition: parsed });
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "Enter valid definition JSON.");
@@ -313,7 +339,7 @@ function LineEditor({
     <div className="production-stage-editor-list">{draft.definition.stages.map((stage, index) => {
       const selectedOperation = operations.find((item) => item.operation_id === stage.operation_id)
         || operations.find((item) => item.contract === stage.contract && item.operation === stage.operation);
-      return <article className="production-stage-editor" key={`${stage.id}-${index}`}>
+      return <article className="production-stage-editor" key={index}>
         <div className="production-section-heading"><h4>Stage {index + 1}</h4><div className="production-inline-actions">
           <Button variant="ghost" aria-label={`Move stage ${index + 1} up`} disabled={index === 0} onClick={() => moveStage(index, -1)}><ChevronUp size={16} aria-hidden="true" /></Button>
           <Button variant="ghost" aria-label={`Move stage ${index + 1} down`} disabled={index === draft.definition.stages.length - 1} onClick={() => moveStage(index, 1)}><ChevronDown size={16} aria-hidden="true" /></Button>
@@ -544,12 +570,12 @@ export default function Production({ projectId, projectName = "Selected project"
     });
     return () => { current = false; };
   }, [runs, selectedRunId]);
+  // On its own, without the lines: when they arrive, a new line may already have been typed in.
   useEffect(() => {
-    if (!selectedLineId || selectedLineId === "new") {
-      setDraft(selectedLineId === "new" ? lineDraft(undefined, projectId) : null);
-      return;
-    }
-    const line = lines.find((item) => item.id === selectedLineId);
+    if (!selectedLineId || selectedLineId === "new") setDraft(selectedLineId === "new" ? lineDraft(undefined, projectId) : null);
+  }, [projectId, selectedLineId]);
+  useEffect(() => {
+    const line = selectedLineId && selectedLineId !== "new" ? lines.find((item) => item.id === selectedLineId) : undefined;
     if (line) setDraft(lineDraft(line, projectId));
   }, [lines, projectId, selectedLineId]);
 

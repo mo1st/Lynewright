@@ -42,6 +42,7 @@ Changes that users or contributors will notice. There is no tagged release yet.
 
 ### Fixed
 
+- Boxes in windows and in the line editor keep the cursor and the text after every letter.
 - The dashboard locked the id of a new line after its first letter, so a line could not get its own id there.
 - Docker Compose switched automation rules off with a fixed value, so scheduled lines never started. They are now on; `LYNEWRIGHT_OPERATOR_AUTOMATION_ENABLED=0` stops them.
 - Telegram was off after a manual install and on after the installer. It is now on in both; nothing contacts Telegram until you connect a bot.
