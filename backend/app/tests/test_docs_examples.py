@@ -12,7 +12,8 @@ import pytest
 from app.integrations.ai_writer.provider import AiWriter
 from app.integrations.json_feed.provider import JsonFeed
 from app.integrations.packager.provider import Packager
-from app.services.line_engine import ProductionLineEngine, _resolve
+from app.services import line_runner, runner_runtime_config, runtime_limits
+from app.services.line_engine import ProductionLineEngine, _resolve, validate_definition
 from app.tests.test_line_foreach import engine  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -188,13 +189,27 @@ def test_the_line_on_the_front_page_runs(engine, monkeypatch) -> None:  # noqa: 
     assert _run(engine, monkeypatch, "readme", {"task": "it"}, {"approved": True})[0]["status"] == "done"
 
 
+def test_the_guide_on_isolation_and_errors_matches_the_code() -> None:
+    text = (ROOT / "docs/isolation-resources-errors.md").read_text(encoding="utf-8")
+    definition = json.loads(re.search(r"```json\n(.*?)```", text, re.DOTALL).group(1))
+    directory = {("example.checker", "check_page"): _object(url="string"),
+                 ("example.reporter", "make_report"): _object(pages="array")}
+    stages = validate_definition(definition, operation_directory=directory)["stages"]
+    assert [stage["id"] for stage in stages] == ["check", "report"]
+    assert runner_runtime_config.DEFAULT_LIMITS == {"cpus": 1.0, "memory": "512m", "pids": 128}
+    limits = runtime_limits.defaults()
+    assert (limits[runtime_limits.AI_WRITER_BUDGET], limits[runtime_limits.CODEX_DAILY_TEXT_CALLS],
+            limits[runtime_limits.STAGE_STALL_ALERT], limits[runtime_limits.HOLD_AFTER_FAILED_RUNS]) == (300, 400, 15, 0)
+    assert line_runner.MAX_RETRIES == 3
+
+
 def _anchors(text: str) -> set[str]:
     headings = re.findall(r"^#{1,6} (.+)$", re.sub(r"```.*?```", "", text, flags=re.DOTALL), re.MULTILINE)
     return {re.sub(r"[^\w\- ]", "", re.sub(r"[`*]", "", item).lower()).replace(" ", "-") for item in headings}
 
 
 @pytest.mark.parametrize("name", ["README.md", "SUPPORT.md", "llms.txt", "docs/README.md", "docs/assistants.md", "docs/combine-projects.md", "docs/demos.md", "docs/examples.md",
-                                  "docs/faq.md", "docs/getting-started.md", "docs/make-it-yours.md"])
+                                  "docs/faq.md", "docs/getting-started.md", "docs/isolation-resources-errors.md", "docs/make-it-yours.md"])
 def test_links_and_pictures_of_the_guides_exist(name: str) -> None:
     text = (ROOT / name).read_text(encoding="utf-8")
     links = re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'(?:src|srcset)="([^"]+)"', text)

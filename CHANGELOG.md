@@ -7,6 +7,7 @@ Changes that users or contributors will notice.
 ### Added
 
 - A guide to finding projects on GitHub and joining several of them in one line ([Combine projects](docs/combine-projects.md)), with six goals and real projects. The front page starts with it.
+- A guide to [isolation, resources and errors](docs/isolation-resources-errors.md): how projects are kept apart, which limits you can set, what happens when something fails, and what is missing.
 - Two more example lines: launch a product with several projects, and watch the ads.
 
 ## 0.1.0 - 2026-12-29

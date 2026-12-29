@@ -19,6 +19,7 @@ A line is JSON with a list called `stages`. Values are written as `{{run.vars.na
 - [Assistants (MCP)](docs/assistants.md): connect a client, tools, permissions and approvals
 - [Integrations](docs/integrations-howto.md): connect a tool
 - [Make it yours](docs/make-it-yours.md): what can be changed, and where
+- [Isolation, resources and errors](docs/isolation-resources-errors.md): containers, limits, retries and repair
 - [Known limits](docs/integrations/known-limits.md): what is missing
 
 ## Optional

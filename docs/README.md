@@ -33,6 +33,7 @@ New here? Read [Get started](getting-started.md), then try the [Demos](demos.md)
 
 ## Run and protect it
 
+- [Isolation, resources and errors](isolation-resources-errors.md): how projects are kept apart, share a server, and recover.
 - [Users and sign-in](users-and-sign-in.md).
 - [Integration security](integrations/security.md): what is trusted, and what is kept apart.
 - [Visitor address behind a proxy](operations/visitor-address-behind-the-proxy.md).

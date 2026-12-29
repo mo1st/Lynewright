@@ -78,6 +78,7 @@ Two things to know. The app must be able to reach your Lynewright, so it needs a
 - [Many projects, one goal](#many-projects-one-goal)
 - [Control it from the Gemini or ChatGPT app](#control-it-from-the-gemini-or-chatgpt-app)
 - [How it works](#how-it-works)
+- [Many projects on one server](#many-projects-on-one-server)
 - [Why Lynewright](#why-lynewright)
 - [See it](#see-it)
 - [What you can build](#what-you-can-build)
@@ -114,6 +115,20 @@ This is a complete line. It asks a person and then sends a message:
 ```
 
 [Get started](docs/getting-started.md#5-make-your-first-line) shows how to run it in the dashboard.
+
+## Many projects on one server
+
+Projects from different people should not be able to break each other. Lynewright takes care of three things:
+
+![Lynewright in the middle, with the lines, the results and the encrypted keys. Around it, each tool in its own container with its own limits. One tool has failed: its step waits and tries again, and the other tools go on.](docs/assets/isolation.svg)
+
+| | What Lynewright does |
+|---|---|
+| **Isolation** | An installed package runs in its own container. It has no internet unless its catalogue entry allows it, no access to the database, and it gets only the keys that you connected to it. Programs built from source are kept apart in the same way |
+| **Resources** | Each of these containers has a fixed limit for memory, processor and processes. You set how many items of a list run at the same time, how long a step may take, and how many Codex calls a day are allowed. A tool that is full makes its step wait, not fail |
+| **Errors** | A passing fault is tried again after a pause. One bad item does not stop the list. After a restart, runs go on. If a person is needed, you get the reason and a **Retry** button, and the finished steps are kept |
+
+[Isolation, resources and errors](docs/isolation-resources-errors.md) explains each point, with a table of what happens when something goes wrong. It also says [what is missing](docs/isolation-resources-errors.md#what-is-missing).
 
 ## Why Lynewright
 
@@ -192,6 +207,7 @@ Each connection has only the permissions you give it. "With approval" means that
 | control it from Gemini, ChatGPT or Claude | [Connect an assistant](docs/assistants.md) |
 | start lines on a schedule or an event | [Automation rules](docs/automation-rules.md) |
 | get questions on my phone | [Telegram](docs/telegram.md) |
+| know what happens when a tool fails or needs too much | [Isolation, resources and errors](docs/isolation-resources-errors.md) |
 | solve a problem | [Questions and problems](docs/faq.md) |
 
 [All guides](docs/README.md) has the full list, with security, runners and the known limits.

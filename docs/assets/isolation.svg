@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" role="img" aria-labelledby="t">
+  <title id="t">Lynewright in the middle, with the lines, the results and the encrypted keys. Around it, each tool in its own container with its own limits. One tool has failed: its step waits and tries again, and the other tools go on.</title>
+  <rect width="960" height="470" rx="14" fill="#ffffff"/>
+  <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="#5b6472"/></marker></defs>
+  <text x="30" y="44" fill="#1b2230" font-size="22" font-weight="700">Each project in its own box</text>
+  <text x="30" y="68" fill="#4a5362" font-size="14.5">A tool gets its input and gives back a result. It does not see the database, the other tools or their keys.</text>
+  <rect x="30" y="94" width="900" height="84" rx="9" fill="#e8f0ff" stroke="#3b6fd4" stroke-width="1.8"/>
+  <text x="480" y="128" fill="#1b2230" font-size="17" font-weight="700" text-anchor="middle">Lynewright</text>
+  <text x="480" y="154" fill="#4a5362" font-size="14" text-anchor="middle">lines and queue  ·  results of every step  ·  encrypted keys  ·  your approvals</text>
+  <g fill="none" stroke="#5b6472" stroke-width="1.8" marker-end="url(#a)" marker-start="url(#a)"><path d="M132 182V222"/><path d="M364 182V222"/><path d="M828 182V222"/></g>
+  <path d="M596 182V222" fill="none" stroke="#b3382c" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <g fill="#f4f6f9" stroke="#c9d0da" stroke-width="1.5"><rect x="30" y="226" width="204" height="136" rx="9"/><rect x="262" y="226" width="204" height="136" rx="9"/><rect x="726" y="226" width="204" height="136" rx="9"/></g>
+  <rect x="494" y="226" width="204" height="136" rx="9" fill="#fdeeec" stroke="#b3382c" stroke-width="1.8"/>
+  <g fill="#1b2230" font-size="15.5" font-weight="650" text-anchor="middle"><text x="132" y="254">Market search</text><text x="364" y="254">Website check</text><text x="596" y="254">Picture maker</text><text x="828" y="254">Translator</text></g>
+  <g fill="#4a5362" font-size="13.5" text-anchor="middle">
+    <text x="132" y="282">own memory limit</text><text x="132" y="304">own processor limit</text><text x="132" y="326">internet allowed</text>
+    <text x="364" y="282">own memory limit</text><text x="364" y="304">own processor limit</text><text x="364" y="326">internet allowed</text>
+    <text x="828" y="282">own memory limit</text><text x="828" y="304">own processor limit</text><text x="828" y="326">no network</text>
+  </g>
+  <g fill="#8c2a20" font-size="13.5" text-anchor="middle"><text x="596" y="282">needed too much memory</text><text x="596" y="304">only this tool stops</text></g>
+  <g fill="#2f7349" font-size="13.5" font-weight="650" text-anchor="middle"><text x="132" y="349">goes on</text><text x="364" y="349">goes on</text><text x="828" y="349">goes on</text></g>
+  <text x="596" y="349" fill="#8c2a20" font-size="13.5" font-weight="650" text-anchor="middle">failed</text>
+  <path d="M596 366V390" fill="none" stroke="#5b6472" stroke-width="1.8" marker-end="url(#a)"/>
+  <rect x="30" y="394" width="900" height="52" rx="8" fill="#eaf6ee" stroke="#3f8f5b" stroke-width="1.5"/>
+  <text x="480" y="425" fill="#1b2230" font-size="14.5" text-anchor="middle">The step waits and tries again. If it still fails, you get a message with a Retry button. The finished steps are kept.</text>
+</svg>
