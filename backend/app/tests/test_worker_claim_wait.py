@@ -256,13 +256,23 @@ def test_the_runtime_list_waits_only_for_a_start_or_stop(api):
 
 
 @pytest.mark.parametrize("path", CLAIMS)
-def test_a_worker_revoked_while_it_waits_is_refused_at_once(api, path):
+def test_a_worker_revoked_while_it_waits_is_refused_at_once(api, path, monkeypatch):
     application, workers = api
+    looks = []
+    in_pool = work_watch.run_in_threadpool
+
+    async def look(call):
+        result = await in_pool(call)
+        looks.append(call)
+        return result
+
+    monkeypatch.setattr(work_watch, "run_in_threadpool", look)
 
     async def scenario(client):
         waiting = asyncio.create_task(client.post(path, headers=headers(workers[0]), json={"wait_seconds": LONG}))
         bystander = asyncio.create_task(client.post(path, headers=headers(workers[1]), json={"wait_seconds": LONG}))
-        await until(lambda: work_watch.waiting_claims() == 2)
+        # A claim counts as waiting just before its first look; a revocation in between is refused with 404.
+        await until(lambda: work_watch.waiting_claims() == 2 and len(looks) == 2)
         started = time.monotonic()
         await asyncio.to_thread(IntegrationDeployments().revoke_worker, workers[0]["worker_id"])
         response = await asyncio.wait_for(waiting, 5)
