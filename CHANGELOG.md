@@ -1,8 +1,14 @@
 # Changelog
 
-Changes that users or contributors will notice. There is no tagged release yet.
+Changes that users or contributors will notice.
 
 ## Unreleased
+
+Nothing yet.
+
+## 0.1.0 - 2026-12-29
+
+The [first release](https://github.com/mo1st/Lynewright/releases/tag/v0.1.0).
 
 ### Added
 
