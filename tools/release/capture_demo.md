@@ -17,7 +17,7 @@ Use an empty installation that you throw away afterwards. The script starts and 
 
 These are settings of the repository, not files.
 
-- **Description:** Self-hosted workflow automation that asks before it acts. Connect APIs, open-source tools and AI models into lines with human approval. Control it from a dashboard, or just by chatting in the Gemini or ChatGPT app (MCP).
+- **Description:** Don't build it from scratch: find open-source projects on GitHub and join several of them, with APIs and AI models, into one workflow that asks you before it acts. Self-hosted workflow automation. Control it from a dashboard, or just by chatting in the Gemini or ChatGPT app (MCP).
 - **Topics:** `workflow-automation`, `automation`, `self-hosted`, `human-in-the-loop`, `mcp`, `mcp-server`, `model-context-protocol`, `ai-agents`, `ai-assistant`, `gemini`, `chatgpt`, `workflow-engine`, `orchestration`, `pipeline`, `approval-workflow`, `no-code`, `fastapi`, `react`, `docker`, `open-source`
 - **Social preview** (Settings, General): `docs/assets/social-preview.png`
 - **Private vulnerability reporting** (Settings, Security): on, because `SECURITY.md` points to it.
