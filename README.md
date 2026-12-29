@@ -16,6 +16,10 @@
 
 [Get started](docs/getting-started.md) · [Combine projects](docs/combine-projects.md) · [Demos](docs/demos.md) · [Example lines](docs/examples.md) · [All guides](docs/README.md) · [Questions and problems](docs/faq.md)
 
+https://github.com/user-attachments/assets/f0f7234c-d44b-4b61-be95-1daa0b6e509e
+
+*The idea in 65 seconds, with music and no speech: instead of building everything yourself, you join projects that already exist, and you keep the last word. The orchard, Grandma's letters and the tea shop are examples; you connect the tools.*
+
 ![Short film of a demo: a line checks web pages, keeps the slow ones, waits for a person, and finishes after the approval.](docs/assets/screens/demo.gif)
 
 *A demo that comes with Lynewright: check some pages, keep the slow ones, ask a person, tell the result.*
