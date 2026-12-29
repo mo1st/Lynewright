@@ -1,6 +1,6 @@
 # Lynewright
 
-> Self-hosted, open-source workflow automation with human review. A line is a list of steps that call APIs, MCP servers, command-line programs or Python packages, wait for a person where it matters, and survive restarts. AI assistants such as Gemini, ChatGPT and Claude can make, start and follow lines through a built-in MCP server, within permissions that the owner sets. Licence: AGPL-3.0-or-later.
+> Self-hosted, open-source workflow automation with human review. It helps to find existing projects on GitHub and to join several of them in one workflow, so that nothing has to be built twice. A line is a list of steps that call APIs, MCP servers, command-line programs or Python packages, wait for a person where it matters, and survive restarts. AI assistants such as Gemini, ChatGPT and Claude can make, start and follow lines through a built-in MCP server, within permissions that the owner sets. Licence: AGPL-3.0-or-later.
 
 A line is JSON with a list called `stages`. Values are written as `{{run.vars.name}}` (given at the start) and `{{stages.id.output.field}}` (result of an earlier step). It is an early release: check the changelog and the known limits before you promise a feature.
 
@@ -8,6 +8,7 @@ A line is JSON with a list called `stages`. Values are written as `{{run.vars.na
 
 - [Get started](docs/getting-started.md): install, first demo, first own line
 - [Demos](docs/demos.md): the four included demo lines
+- [Combine projects](docs/combine-projects.md): find open-source projects and join them for one goal
 - [Example lines](docs/examples.md): complete, tested lines to copy
 - [Questions and problems](docs/faq.md): short answers
 

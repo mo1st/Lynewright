@@ -6,7 +6,7 @@ New here? Read [Get started](getting-started.md), then try the [Demos](demos.md)
 
 - [Get started](getting-started.md): install, run a demo, make your first line.
 - [Demos](demos.md): the four demo lines, with pictures.
-- [Example lines](examples.md): complete lines for monitoring, reports, website checks and documents.
+- [Example lines](examples.md): complete lines for monitoring, reports, website checks, documents and advertising.
 - [Questions and problems](faq.md): short answers.
 
 ## Lines
@@ -25,6 +25,7 @@ New here? Read [Get started](getting-started.md), then try the [Demos](demos.md)
 
 ## Connect tools
 
+- [Combine projects](combine-projects.md): find projects on GitHub and join them for one goal, with examples.
 - [Integrations](integrations-howto.md): which way to choose, and how to begin.
 - Ways: [OpenAPI](integrations/openapi.md), [MCP server](integrations/mcp.md), [command-line program](integrations/cli-wrapper.md), [Python package](integrations/native.md), [webhook](integrations/webhook.md), [from a link](integrations/add-from-link-or-docs.md).
 - Included: [AI writer](integrations/ai-writer.md), [picture search](integrations/asset-search.md), [packager](integrations/packager.md), [Buffer](integrations/buffer.md).

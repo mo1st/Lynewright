@@ -1,6 +1,6 @@
 # Integrations
 
-Use an existing service or tool as an integration, then add its approved operations to a production line. Start by choosing the kind that matches what you already have.
+Use an existing service or tool as an integration, then add its approved operations to a production line. Start by choosing the kind that matches what you already have. If you are still looking for a tool, [Combine projects](combine-projects.md) shows how to find one on GitHub.
 
 | What you have | Choose |
 | --- | --- |

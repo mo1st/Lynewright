@@ -7,14 +7,14 @@
 
 # Lynewright
 
-**Self-hosted workflow automation that asks before it acts. Connect APIs, open-source tools and AI models into step-by-step lines, and approve the important steps yourself. Control it from a dashboard, or just by chatting in the Gemini or ChatGPT app.**
+**Do not build everything from scratch. Find projects that already exist on GitHub, join several of them with your APIs and AI models in one workflow, and approve the important steps yourself. Self-hosted. Control it from a dashboard, or just by chatting in the Gemini or ChatGPT app.**
 
 [![Licence: AGPL v3+](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![Self-hosted](https://img.shields.io/badge/self--hosted-yes-success)](docs/getting-started.md)
 [![MCP server](https://img.shields.io/badge/MCP-server-purple)](docs/assistants.md)
 [![Status: early release](https://img.shields.io/badge/status-early%20release-orange)](#project-status)
 
-[Get started](docs/getting-started.md) · [Demos](docs/demos.md) · [Example lines](docs/examples.md) · [All guides](docs/README.md) · [Questions and problems](docs/faq.md)
+[Get started](docs/getting-started.md) · [Combine projects](docs/combine-projects.md) · [Demos](docs/demos.md) · [Example lines](docs/examples.md) · [All guides](docs/README.md) · [Questions and problems](docs/faq.md)
 
 ![Short film of a demo: a line checks web pages, keeps the slow ones, waits for a person, and finishes after the approval.](docs/assets/screens/demo.gif)
 
@@ -28,11 +28,34 @@ curl -fsSL https://raw.githubusercontent.com/mo1st/Lynewright/main/install.sh | 
 
 It works on Linux, macOS and Windows (inside WSL) with Git and Docker or Podman. You can read the [installer](install.sh) first. It makes a private admin password, starts everything on your own machine and prints the address. [Get started](docs/getting-started.md) goes on from there, step by step. No account, no cloud and no AI key are needed.
 
+## Many projects, one goal
+
+Somebody has probably already built each part of what you need. One project studies a market, another checks websites, a third makes pictures. The hard part is to find them and to make them work together. That is what Lynewright is for.
+
+![One goal, several projects: market search, website check, texts, pictures, your approval and the launch of the ads in one line. A second line reads the results every day, finds weak ads and asks before it stops them.](docs/assets/combine-projects.svg)
+
+1. **Find.** Tell your AI assistant the goal. Through Lynewright it searches GitHub for projects that can do the missing parts, and compares their licence, activity and purpose.
+2. **Connect.** A web API, an MCP server, a command-line program or a Python package becomes a tool. The project itself stays as it is.
+3. **Join.** Put the tools in one line. The result of one project goes to the next, also files, with your rules, an AI model or a person in between.
+4. **Change.** Replace one project without touching the others. Use the same parts again for another goal.
+
+| Goal | Projects that can work together |
+|---|---|
+| **Launch and advertise a product** | study the market → check your website → write the texts → make the pictures → **you approve** → start the ads → watch them and stop the weak ones |
+| **Watch competitors and act** | see a new price → read the page → compare it with your offer → **you decide** → post it and send the newsletter |
+| **Answer customers in their language** | take the message → translate it → draft an answer → **you approve** → send it back translated |
+| **From a pile of paper to clean books** | keep the scans → read the tables → check the sums → **you approve each one** → record it |
+| **Keep your software safe** | list your projects → look for known holes → keep the serious ones → **you choose** → open a task |
+
+[Combine projects](docs/combine-projects.md) names real open-source projects for each of these goals, and says honestly how much work a connection is: from importing one file to writing a small wrapper.
+
 ## Control it from the Gemini or ChatGPT app
 
 **After the install you never need a command line.** Connect Lynewright once to the assistant you already use. Then write what you want, in your own words:
 
 > **You:** What can Lynewright do for me?
+>
+> **You:** Find a project on GitHub that can translate our texts, and tell me how to connect it.
 >
 > **You:** Start the page check and tell me what is slow.
 >
@@ -52,6 +75,7 @@ Two things to know. The app must be able to reach your Lynewright, so it needs a
 
 ## Contents
 
+- [Many projects, one goal](#many-projects-one-goal)
 - [Control it from the Gemini or ChatGPT app](#control-it-from-the-gemini-or-chatgpt-app)
 - [How it works](#how-it-works)
 - [Why Lynewright](#why-lynewright)
@@ -93,6 +117,7 @@ This is a complete line. It asks a person and then sends a message:
 
 ## Why Lynewright
 
+- **Nothing twice.** Use projects that already exist, and connect each one only once. Every line of the project can use it.
 - **A person stays in charge.** A review step pauses the run until someone approves or rejects. Text, pictures, video and PDF files are shown in place, and [Telegram](docs/telegram.md) can tell you that a question is waiting.
 - **Safe for AI assistants.** Claude, ChatGPT, Gemini or any other MCP client can start and follow your lines. You choose what each one may do, and every action is recorded.
 - **Made for long lists.** Run a step for hundreds of items with a limit on how many at once, see the result of each, and retry only the ones that failed.
@@ -124,7 +149,7 @@ Lynewright is not made for one kind of result. What a line makes is decided by t
 | **Reports and research** | collect facts → write a draft with your AI provider → review → pack it with its sources |
 | **Shops and catalogues** | find products → fetch details for each → review the drafts → add the approved ones |
 | **Pictures, sound and video** | prepare the text → make the media with your tools → review → publish |
-| **Open-source tools** | connect several programs → use them together in one line, from one dashboard |
+| **Open-source tools** | find several projects → use them together in one line, from one dashboard ([goals and projects](docs/combine-projects.md#goals-and-projects-that-fit)) |
 
 Most of these need tools that you connect yourself. [Example lines](docs/examples.md) has complete lines to copy, and says what each one needs.
 
@@ -137,7 +162,7 @@ Lynewright has a built-in [MCP](https://modelcontextprotocol.io/) server. That i
 | Lines and runs | list and read lines; start, cancel and diagnose runs; hold and release; retry a failed step; delete a line (with approval) |
 | Reviews | read what waits; decide only where the line allows it |
 | Planning | draft and check a line; create it and switch it on (each with approval); manage [automation rules](docs/automation-rules.md) (changes with approval) |
-| Tools | search public repositories; prepare an API or MCP connection; install signed catalogue entries; build and run supported software (with approval) |
+| Tools | search GitHub for public projects and inspect one; prepare an API or MCP connection; install signed catalogue entries; build and run supported software (with approval) |
 | Files | upload and download files; change a separate copy of stored source code |
 | Publishing | publish to connected social accounts, where that is set up |
 | Your server | off by default. Read listed files, logs and services; with [managed mode](docs/vps-control.md) also change listed files and restart listed services (each with approval) |
@@ -162,6 +187,7 @@ Each connection has only the permissions you give it. "With approval" means that
 | see what it does | [Demos](docs/demos.md) |
 | copy a complete line | [Example lines](docs/examples.md) |
 | know every kind of step | [Production lines](docs/lines.md) |
+| find projects and join them | [Combine projects](docs/combine-projects.md) |
 | connect a tool | [Integrations](docs/integrations-howto.md) |
 | control it from Gemini, ChatGPT or Claude | [Connect an assistant](docs/assistants.md) |
 | start lines on a schedule or an event | [Automation rules](docs/automation-rules.md) |
@@ -174,7 +200,7 @@ Each connection has only the permissions you give it. "With approval" means that
 
 [n8n](https://n8n.io/), [Activepieces](https://www.activepieces.com/), [Windmill](https://www.windmill.dev/) and [Dify](https://dify.ai/) are excellent, mature builders with large libraries of ready connectors. **Choose one of them** if you want hundreds of ready connectors or a drag-and-drop canvas.
 
-**Choose Lynewright** if the important part is the control: a person who approves, an assistant with clear limits, lists where single items can fail and be retried, and tools that are signed and kept apart. You connect the tools yourself, and everything stays on your machine.
+**Choose Lynewright** if you want to join whole projects that are not in any connector library, and if the important part is the control: a person who approves, an assistant with clear limits, lists where single items can fail and be retried, and tools that are signed and kept apart. You connect the tools yourself, and everything stays on your machine.
 
 ## Project status
 

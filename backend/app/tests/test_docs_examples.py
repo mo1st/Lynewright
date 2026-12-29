@@ -33,6 +33,12 @@ OPERATIONS = {
     ("example.website", "save_table"): _object(name="string", rows="array"),
     ("example.documents", "extract_fields"): _object(media_id="string"),
     ("example.accounting", "create_entry"): _object(supplier="string", total="number"),
+    ("example.market", "search"): _object(topic="string"),
+    ("example.pictures", "make_ad"): _object(headline="string", text="string", picture="string"),
+    ("example.ads", "start_ad"): _object(headline="string", text="string", media_id="string"),
+    ("example.ads", "read_results"): _object(days="integer"),
+    ("example.ads", "show_ad"): _object(ad="string"),
+    ("example.ads", "stop_ad"): _object(ad="string"),
 }
 
 
@@ -55,6 +61,14 @@ ANSWERS = {
     "save_table": lambda args: {"rows": len(args["rows"])},
     "extract_fields": lambda args: {"supplier": args["media_id"], "total": 12.5},
     "create_entry": lambda args: {"ok": True},
+    "search": lambda args: {"items": [{"title": f"Others who sell {args['topic']}"}]},
+    "make_ad": lambda args: {"headline": args["headline"], "text": args["text"], "media_id": f"med_{args['picture']}"},
+    "start_ad": lambda args: {"ad": args["media_id"]},
+    "read_results": lambda args: {"items": [{"ad": "a1", "headline": "Good", "cost_per_sale": 4},
+                                            {"ad": "a2", "headline": "Weak", "cost_per_sale": 31},
+                                            {"ad": "a3", "headline": "Weaker", "cost_per_sale": 58}]},
+    "show_ad": lambda args: {"ad": args["ad"], "headline": f"Ad {args['ad']}"},
+    "stop_ad": lambda args: {"stopped": args["ad"]},
 }
 
 
@@ -95,7 +109,8 @@ def _run(engine: ProductionLineEngine, monkeypatch: pytest.MonkeyPatch, title: s
 
 def test_the_page_has_every_example() -> None:
     assert list(LINES) == ["Watch a public feed", "Write a report and let a person approve it",
-                           "Check every page of a website", "Read documents and send only the approved ones"]
+                           "Check every page of a website", "Read documents and send only the approved ones",
+                           "Launch a product with several projects", "Watch the ads and stop the weak ones"]
 
 
 def test_watching_a_feed_tells_only_when_something_is_serious(engine, monkeypatch) -> None:  # noqa: F811
@@ -133,6 +148,32 @@ def test_only_accepted_documents_are_sent(engine, monkeypatch) -> None:  # noqa:
     assert [args for name, args in calls if name == "create_entry"] == [{"supplier": "med_1", "total": 12.5}]
 
 
+def test_several_projects_launch_only_the_accepted_ads(engine, monkeypatch) -> None:  # noqa: F811
+    ads = [{"headline": f"Ad {number}", "text": "Text", "picture": str(number)} for number in (1, 2, 3)]
+    monkeypatch.setitem(ANSWERS, "generate_json", lambda args: {"document": {"ads": ads}})
+    decision = {"items": [{"id": "0", "decision": "approved"}, {"id": "1", "decision": "refused"},
+                          {"id": "2", "decision": "approved"}]}
+    run, calls = _run(engine, monkeypatch, "Launch a product with several projects",
+                      {"product": "a tea pot", "pages": [{"url": "https://www.example.com/"}]}, decision)
+    assert run["status"] == "done"
+    facts = next(args for name, args in calls if name == "generate_json")["context"]
+    assert facts["market"] == [{"title": "Others who sell a tea pot"}] and facts["pages"][0]["score"] == 40
+    assert [args["media_id"] for name, args in calls if name == "start_ad"] == ["med_1", "med_3"]
+
+
+def test_only_the_chosen_weak_ads_are_stopped(engine, monkeypatch) -> None:  # noqa: F811
+    decision = {"items": [{"id": "0", "decision": "approved"}, {"id": "1", "decision": "refused"}]}
+    run, calls = _run(engine, monkeypatch, "Watch the ads and stop the weak ones", {}, decision)
+    assert run["status"] == "done"
+    assert [args for name, args in calls if name == "stop_ad"] == [{"ad": "a3"}]
+
+
+def test_good_ads_are_left_alone(engine, monkeypatch) -> None:  # noqa: F811
+    monkeypatch.setitem(ANSWERS, "read_results", lambda args: {"items": [{"ad": "a1", "headline": "Good", "cost_per_sale": 4}]})
+    run, calls = _run(engine, monkeypatch, "Watch the ads and stop the weak ones", {})
+    assert run["status"] == "done" and [name for name, _ in calls] == ["read_results"]
+
+
 def test_the_first_line_of_the_start_guide_runs(engine, monkeypatch) -> None:  # noqa: F811
     guide = (ROOT / "docs" / "getting-started.md").read_text(encoding="utf-8")
     monkeypatch.setitem(LINES, "first", json.loads(re.search(r"```json\n(.*?)\n```", guide, re.DOTALL).group(1)))
@@ -152,7 +193,7 @@ def _anchors(text: str) -> set[str]:
     return {re.sub(r"[^\w\- ]", "", re.sub(r"[`*]", "", item).lower()).replace(" ", "-") for item in headings}
 
 
-@pytest.mark.parametrize("name", ["README.md", "SUPPORT.md", "llms.txt", "docs/README.md", "docs/assistants.md", "docs/demos.md", "docs/examples.md",
+@pytest.mark.parametrize("name", ["README.md", "SUPPORT.md", "llms.txt", "docs/README.md", "docs/assistants.md", "docs/combine-projects.md", "docs/demos.md", "docs/examples.md",
                                   "docs/faq.md", "docs/getting-started.md", "docs/make-it-yours.md"])
 def test_links_and_pictures_of_the_guides_exist(name: str) -> None:
     text = (ROOT / name).read_text(encoding="utf-8")

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" role="img" aria-labelledby="t">
+  <title id="t">One goal, several projects: market search, website check, texts, pictures, your approval, and the launch of the ads in one line. A second line reads the results every day, finds weak ads and asks before it stops them.</title>
+  <rect width="960" height="440" rx="14" fill="#ffffff"/>
+  <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#5b6472"/></marker></defs>
+  <text x="30" y="44" fill="#1b2230" font-size="22" font-weight="700">One goal: launch my product</text>
+  <text x="30" y="68" fill="#4a5362" font-size="14.5">Each part is a project that already exists. Lynewright joins them.</text>
+  <g fill="#4a5362" font-size="13" font-weight="650" letter-spacing=".4"><text x="30" y="112">LINE 1: PREPARE AND LAUNCH</text><text x="112" y="262">LINE 2: WATCH, EVERY DAY</text></g>
+  <g fill="#f4f6f9" stroke="#c9d0da">
+    <rect x="30" y="126" width="130" height="78" rx="9"/><rect x="184" y="126" width="130" height="78" rx="9"/><rect x="492" y="126" width="130" height="78" rx="9"/><rect x="800" y="126" width="130" height="78" rx="9"/>
+    <rect x="30" y="276" width="130" height="78" rx="9"/><rect x="184" y="276" width="130" height="78" rx="9"/><rect x="492" y="276" width="130" height="78" rx="9"/><rect x="646" y="276" width="130" height="78" rx="9"/>
+  </g>
+  <rect x="338" y="126" width="130" height="78" rx="9" fill="#eaf6ee" stroke="#3f8f5b" stroke-width="1.5"/>
+  <g fill="#e8f0ff" stroke="#3b6fd4" stroke-width="1.8"><rect x="646" y="126" width="130" height="78" rx="9"/><rect x="338" y="276" width="130" height="78" rx="9"/></g>
+  <g fill="#1b2230" font-size="15" font-weight="650" text-anchor="middle">
+    <text x="95" y="160">Study market</text><text x="249" y="160">Check website</text><text x="403" y="160">Write texts</text><text x="557" y="160">Make pictures</text><text x="711" y="160">You approve</text><text x="865" y="160">Launch ads</text>
+    <text x="95" y="310">Read results</text><text x="249" y="310">Find weak ads</text><text x="403" y="310">You approve</text><text x="557" y="310">Stop them</text><text x="711" y="310">Tell me</text>
+  </g>
+  <g fill="#4a5362" font-size="13" text-anchor="middle">
+    <text x="95" y="183">SearXNG</text><text x="249" y="183">Lighthouse</text><text x="403" y="183">your AI model</text><text x="557" y="183">ComfyUI</text><text x="711" y="183">phone or web</text><text x="865" y="183">ad platform</text>
+    <text x="95" y="333">Matomo, ads</text><text x="249" y="333">your rule</text><text x="403" y="333">phone or web</text><text x="557" y="333">ad platform</text><text x="711" y="333">Telegram</text>
+  </g>
+  <g fill="none" stroke="#5b6472" stroke-width="1.8" marker-end="url(#a)">
+    <path d="M160 165H182"/><path d="M314 165H336"/><path d="M468 165H490"/><path d="M622 165H644"/><path d="M776 165H798"/>
+    <path d="M160 315H182"/><path d="M314 315H336"/><path d="M468 315H490"/><path d="M622 315H644"/>
+    <path d="M865 204V236H95V274" stroke-dasharray="5 4"/>
+  </g>
+  <rect x="30" y="384" width="900" height="38" rx="8" fill="#f4f6f9" stroke="#c9d0da"/>
+  <text x="480" y="408" fill="#1b2230" font-size="14.5" text-anchor="middle">Swap one project for another, add a step, or point the same parts at a different goal.</text>
+</svg>

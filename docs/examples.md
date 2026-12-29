@@ -1,8 +1,8 @@
 # Example lines
 
-Lynewright does not know what you make. A line is only a list of steps, and each step uses an operation of an integration that you chose. These four complete lines show different kinds of work. Copy one, change the names, the addresses and the steps, and it is yours.
+Lynewright does not know what you make. A line is only a list of steps, and each step uses an operation of an integration that you chose. These six complete lines show different kinds of work. Copy one, change the names, the addresses and the steps, and it is yours.
 
-The first two use only integrations that come with Lynewright (enable them under **Integrations**). The last two use operations of your own: every contract that starts with `example.` is a placeholder for a tool that you connect. [Integrations](integrations-howto.md) shows how, and [Make it yours](make-it-yours.md) lists everything else you can change.
+The first two use only integrations that come with Lynewright (enable them under **Integrations**). The others also use operations of your own: every contract that starts with `example.` is a placeholder for a tool that you connect. [Integrations](integrations-howto.md) shows how, and [Make it yours](make-it-yours.md) lists everything else you can change.
 
 The lines are checked by an automated test, so they stay valid when the engine changes.
 
@@ -202,11 +202,162 @@ Reads each document, lets a person accept or refuse every single one, and sends 
 }
 ```
 
+## Launch a product with several projects
+
+Five tools work on one goal. The first studies the market, the second checks your pages, your AI provider writes the ads, the third makes a picture for each, and the last starts only the ads that you accepted. Start it with the variables `product` and `pages`, a list such as `[{"url": "https://www.example.com/"}]`. [Combine projects](combine-projects.md) names open-source projects for each part.
+
+```json
+{
+  "stages": [
+    {
+      "id": "market",
+      "kind": "operation",
+      "contract": "example.market",
+      "operation": "search",
+      "args_template": {"topic": "{{run.vars.product}}"}
+    },
+    {
+      "id": "site",
+      "kind": "for_each",
+      "items": "{{run.vars.pages}}",
+      "contract": "example.website",
+      "operation": "check_page",
+      "input": {"url": "{{item.url}}"},
+      "concurrency": 3,
+      "max_items": 20
+    },
+    {
+      "id": "write",
+      "kind": "operation",
+      "contract": "lynewright.ai.writer",
+      "operation": "generate_json",
+      "timeout_seconds": 300,
+      "args_template": {
+        "instructions": "Write three short ads for the product. Use only the facts in the context. Describe one picture for each ad.",
+        "context": {
+          "product": "{{run.vars.product}}",
+          "market": "{{stages.market.output.items}}",
+          "pages": "{{stages.site.items}}"
+        },
+        "schema": {
+          "type": "object",
+          "properties": {
+            "ads": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "headline": {"type": "string"},
+                  "text": {"type": "string"},
+                  "picture": {"type": "string"}
+                },
+                "required": ["headline", "text", "picture"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["ads"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "pictures",
+      "kind": "for_each",
+      "items": "{{stages.write.output.document.ads}}",
+      "contract": "example.pictures",
+      "operation": "make_ad",
+      "input": {"headline": "{{item.headline}}", "text": "{{item.text}}", "picture": "{{item.picture}}"},
+      "max_items": 10
+    },
+    {
+      "id": "review",
+      "kind": "gate:review",
+      "items_template": "{{stages.pictures.items}}"
+    },
+    {
+      "id": "launch",
+      "kind": "for_each",
+      "items": "{{stages.review.output.approved}}",
+      "contract": "example.ads",
+      "operation": "start_ad",
+      "input": {"headline": "{{item.headline}}", "text": "{{item.text}}", "media_id": "{{item.media_id}}"},
+      "max_items": 10
+    },
+    {
+      "id": "tell",
+      "kind": "notify",
+      "message_template": "Started {{stages.launch.output.succeeded}} ads."
+    }
+  ]
+}
+```
+
+## Watch the ads and stop the weak ones
+
+The second half of the same goal. Reads the results, keeps the ads that cost too much for each sale, shows them to you, and stops only those that you accept. When all ads do well, it ends quietly. Start it every day with an [automation rule](automation-rules.md).
+
+```json
+{
+  "stages": [
+    {
+      "id": "results",
+      "kind": "operation",
+      "contract": "example.ads",
+      "operation": "read_results",
+      "args_template": {"days": 7}
+    },
+    {
+      "id": "weak",
+      "kind": "map",
+      "items": "{{stages.results.output.items}}",
+      "fields": {"ad": "{{item.ad}}", "cost": "{{item.cost_per_sale}}"},
+      "where": {"path": "cost", "op": ">", "value": 20},
+      "sort": {"path": "cost", "order": "desc"},
+      "limit": 10
+    },
+    {
+      "id": "any",
+      "kind": "condition",
+      "when": {"path": "stages.weak.output.items", "truthy": true, "action": "stop"}
+    },
+    {
+      "id": "look",
+      "kind": "for_each",
+      "items": "{{stages.weak.output.items}}",
+      "contract": "example.ads",
+      "operation": "show_ad",
+      "input": {"ad": "{{item.ad}}"},
+      "max_items": 10
+    },
+    {
+      "id": "review",
+      "kind": "gate:review",
+      "items_template": "{{stages.look.items}}"
+    },
+    {
+      "id": "stop",
+      "kind": "for_each",
+      "items": "{{stages.review.output.approved}}",
+      "contract": "example.ads",
+      "operation": "stop_ad",
+      "input": {"ad": "{{item.ad}}"},
+      "max_items": 10
+    },
+    {
+      "id": "tell",
+      "kind": "notify",
+      "message_template": "Stopped {{stages.stop.output.succeeded}} weak ads."
+    }
+  ]
+}
+```
+
 ## Your own idea
 
 Write the steps as a sentence first: *collect, check, make, let a person look, deliver*. Then:
 
-1. Find the tool that already does each step and [connect it](integrations-howto.md). Nothing in the engine has to change for a new kind of work.
+1. Find the project that already does each step ([Combine projects](combine-projects.md)) and [connect it](integrations-howto.md). Nothing in the engine has to change for a new kind of work.
 2. Describe the line to a [connected assistant](assistants.md), or write it as above. The check before saving names every wrong field.
 3. Put a `gate:review` stage before anything that cannot be undone.
 4. Try one run, then add a schedule or an event with an [automation rule](automation-rules.md).
