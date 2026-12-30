@@ -38,6 +38,7 @@ from app.services.mcp_oauth import (
 )
 from app.services.platform_capabilities import CapabilityActor, PUBLIC_CAPABILITIES, allowed_capabilities
 from app.services.approval_tools import APPROVAL_TOOL_NAMES, register_approval_tools, wait_for_answer
+from app.services.credential_access import acts_for_server_admin
 from app.services.mcp_human_approval import (
     bind_human_approval, current_human_approval, note_action_started, request_human_approval, use_approval_once,
 )
@@ -50,7 +51,8 @@ from app.services.tool_replies import compact_json, line_head, plan_reply
 
 
 def _validate_tool_input_size(name: str, arguments: dict[str, Any] | None) -> None:
-    limit = MAX_MCP_REQUEST_BODY_BYTES if name in {"source_workspaces.apply_patch", "vps.patch.prepare"} else MAX_TOOL_INPUT_BYTES
+    limit = MAX_MCP_REQUEST_BODY_BYTES if name in {
+        "source_workspaces.apply_patch", "vps.patch.prepare", "apps.create", "apps.write_files"} else MAX_TOOL_INPUT_BYTES
     if name == "automation.preflight":  # A whole line definition; the engine bounds its size.
         from app.services.line_engine import definition_limit
         limit = automation_proposal_input_limit(definition_limit())
@@ -142,7 +144,7 @@ class MCPToolRegistry(CoreToolRuntime):
         policy_context = {"approved_action": approved_action}
         note_action_started()  # From here on, a failure no longer proves that nothing was done.
         try:
-            if name.startswith(("source_builds.", "source_runtimes.", "media.", "workspace.", "source_workspaces.", "vps.patch.", "vps.service.")) or name in {"operations.read", "integrations.probe_draft", "integrations.enable_draft", "integrations.inspect_image"}:
+            if name.startswith(("source_builds.", "source_runtimes.", "media.", "workspace.", "source_workspaces.", "vps.patch.", "vps.service.", "apps.", "ideas.")) or name in {"operations.read", "integrations.probe_draft", "integrations.enable_draft", "integrations.inspect_image"}:
                 # These operations verify files, sync storage, or await the private
                 # worker queue, for up to minutes. They keep out of the two small pools.
                 return await asyncio.to_thread(self.invoke, name, actor, arguments or {}, policy_context=policy_context)
@@ -202,6 +204,9 @@ _ASSISTANT_TOOL_NAMES = frozenset({
     "automation.prepare_promotion", "automation.promote", "automation.rollback_promotion", "reviews.list_superseded", "reviews.close_superseded",
     "automation.list_rules", "automation.rule_history", "automation.rule_options", "automation.save_rule", "automation.delete_rule",
     "approvals.list", "approvals.get",
+    "apps.languages", "apps.list", "apps.get", "apps.create", "apps.change_plan", "apps.read_files", "apps.write_files", "apps.approve",
+    "apps.start", "apps.stop", "apps.restart", "apps.rollback", "apps.delete", "apps.logs", "apps.call", "apps.connect", "apps.open",
+    "ideas.start", "ideas.get", "ideas.answer", "ideas.accept",
 })
 
 _HUMAN_APPROVAL_TOOL_NAMES = frozenset({
@@ -215,6 +220,8 @@ _HUMAN_APPROVAL_TOOL_NAMES = frozenset({
     "social.publish.now", "social.publish.retry_safe", "social.accounts.disconnect", "social.publisher_mode.set",
     "automation.promote", "automation.rollback_promotion", "reviews.close_superseded",
     "automation.save_rule", "automation.delete_rule",
+    # A request to an app only when it is more than reading (app_tools.needs_a_person).
+    "apps.approve", "apps.delete", "apps.call", "ideas.accept",
 })
 
 
@@ -737,7 +744,7 @@ async def _invoke_with_human_approval(
         from app.services.integration_install_requests import IntegrationInstallRequests
 
         install_requests = IntegrationInstallRequests(
-            management_service(tenant_id, _actor_label(actor)),
+            management_service(tenant_id, _actor_label(actor), server_admin=acts_for_server_admin(PlatformStore(), actor)),
             project_id=project_id, client_id=actor.client_id,
         )
         request_id = str(arguments.get("request_id") or "")
@@ -774,7 +781,7 @@ async def _invoke_with_human_approval(
         operation_id = str(arguments.get("operation_id") or "")
         probe_arguments = arguments.get("arguments") if isinstance(arguments.get("arguments"), dict) else {}
         service = IntegrationDraftService(
-            management_service(tenant_id, _actor_label(actor)), project_id=project_id,
+            management_service(tenant_id, _actor_label(actor), server_admin=acts_for_server_admin(PlatformStore(), actor)), project_id=project_id,
             actor_id=_actor_label(actor),
         )
         draft = service.get(draft_id)
@@ -811,7 +818,7 @@ async def _invoke_with_human_approval(
         tenant_id, project_id = _project(actor, str(arguments.get("project_id") or ""))
         draft_id = str(arguments.get("draft_id") or "")
         service = IntegrationDraftService(
-            management_service(tenant_id, _actor_label(actor)), project_id=project_id,
+            management_service(tenant_id, _actor_label(actor), server_admin=acts_for_server_admin(PlatformStore(), actor)), project_id=project_id,
             actor_id=_actor_label(actor),
         )
         prepared = service.prepare_enable(draft_id)
@@ -853,6 +860,13 @@ async def _invoke_with_human_approval(
         # Bind the exact rule shown and the state of the automation it changes.
         from app.services.automation_rule_tools import approval_request
         project_id, subject, prompt = approval_request(registry.store, actor, name, arguments)
+        project_id_for_fallback = project_id
+        telegram_summary = prompt
+
+    elif name in {"apps.approve", "apps.delete", "apps.call", "ideas.accept"}:
+        # Bind the exact plan and files of the version that is shown, the exact request, or the exact deletion.
+        from app.services.app_tools import approval_request
+        project_id, subject, prompt = await asyncio.to_thread(approval_request, registry.store, actor, name, arguments)
         project_id_for_fallback = project_id
         telegram_summary = prompt
 
@@ -994,7 +1008,7 @@ async def _invoke_with_human_approval(
 
         tenant_id, project_id = _project(actor, str(effective_args.get("project_id") or ""))
         current_service = IntegrationDraftService(
-            management_service(tenant_id, _actor_label(actor)), project_id=project_id,
+            management_service(tenant_id, _actor_label(actor), server_admin=acts_for_server_admin(PlatformStore(), actor)), project_id=project_id,
             actor_id=_actor_label(actor),
         )
         current = current_service.approval_snapshot(str(effective_args.get("draft_id") or ""))
@@ -1011,7 +1025,7 @@ async def _invoke_with_human_approval(
 
         tenant_id, project_id = _project(actor, str(effective_args.get("project_id") or ""))
         current_service = IntegrationDraftService(
-            management_service(tenant_id, _actor_label(actor)), project_id=project_id,
+            management_service(tenant_id, _actor_label(actor), server_admin=acts_for_server_admin(PlatformStore(), actor)), project_id=project_id,
             actor_id=_actor_label(actor),
         )
         current = current_service.prepare_enable(str(effective_args.get("draft_id") or ""))
@@ -1051,6 +1065,10 @@ async def _invoke_with_human_approval(
         from app.services.automation_rule_tools import approval_request as rule_approval_request
         if rule_approval_request(registry.store, actor, name, effective_args)[1] != subject:
             raise ValueError("The automation rule changed while approval was pending. Read it again and request approval.")
+    if name in {"apps.approve", "apps.delete", "apps.call", "ideas.accept"}:
+        from app.services.app_tools import approval_request as app_approval_request
+        if (await asyncio.to_thread(app_approval_request, registry.store, actor, name, effective_args))[1] != subject:
+            raise ValueError("The app changed while approval was pending. Look at it again and ask again.")
     approval_context = dict(result)
     if new_approval:
         from app.services.vps_social_registration import approval_details
@@ -1076,7 +1094,7 @@ async def _invoke_with_human_approval(
         approval_context["approval_subject"] = subject
         approval_context["approval_project_id"] = approval_project_id_for_context or project_id_for_fallback
     if name in {"automation.promote", "automation.rollback_promotion", "reviews.close_superseded",
-                "automation.save_rule", "automation.delete_rule"}:
+                "automation.save_rule", "automation.delete_rule", "apps.approve", "apps.delete", "apps.call", "ideas.accept"}:
         approval_context["approval_subject"] = subject
         approval_context["approval_project_id"] = approval_project_id_for_context or project_id_for_fallback
     with bind_human_approval(approval_context):
@@ -1119,6 +1137,12 @@ def _assistant_tool_callable(registry: MCPToolRegistry, name: str) -> Callable[.
 
     async def invoke(ctx: Context, **arguments: Any) -> Any:
         _validate_tool_input_size(name, arguments)
+        if name == "apps.call":
+            from app.services.app_tools import needs_a_person
+
+            if not needs_a_person(name, arguments):
+                return await registry.invoke_current(name, {
+                    key: value for key, value in arguments.items() if key not in {"approval_channel", "approval_purpose"}})
         if name in _HUMAN_APPROVAL_TOOL_NAMES:
             return await _invoke_with_human_approval(registry, name, arguments, ctx)
         if name in APPROVAL_TOOL_NAMES and arguments.get("wait_seconds"):
@@ -1212,9 +1236,9 @@ def create_mcp_server(
         oauth.revoke_all_grants()
     mcp = LynewrightMCP(
         "Lynewright", instructions=(
-            "Help users carry out goals with the tools authorized for this connection. "
+            "Help users carry out goals with the authorized tools. "
             "To correct a finished result of any kind, call corrections.open first, then corrections.change; do not start a new run for that. "
-            "To make a new one, call creations.open first. "
+            "To make a new one, call creations.open first; for an app or page, ideas.start. "
             "Before unfamiliar work, or when something fails, call help.get (query=the question): it covers approvals, failed runs, provider limits, runners, projects, safe changes, publishing, new lines and adding software. "
             "Long work never blocks: runs.start answers at once with a job_id; tell the user the id and read runs.get when asked. If the reply is lost, check runs.list before starting again. "
             "Project IDs are optional (omitting one uses the default authorized project, which may not be the one the user means); find projects with assistant.context. Never ask the user for internal IDs. "

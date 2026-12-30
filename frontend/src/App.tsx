@@ -1,7 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, Archive, ChevronDown, CircleHelp, ClipboardCheck, Home, MoreHorizontal, Plug, Settings as SettingsIcon, Workflow } from "lucide-react";
+import { Activity, AppWindow, Archive, ChevronDown, CircleHelp, ClipboardCheck, Home, Lightbulb, MoreHorizontal, Plug, Settings as SettingsIcon, Workflow } from "lucide-react";
 import { api, getSessionToken, setSessionToken, setActiveTenantId, type CurrentUser } from "./api/client";
 const ApplicationLogs = lazy(() => import("./pages/ApplicationLogs"));
+const AppsPage = lazy(() => import("./pages/Apps").then((module) => ({ default: module.AppsPage })));
+const AppDetailPage = lazy(() => import("./pages/Apps").then((module) => ({ default: module.AppDetailPage })));
+const Start = lazy(() => import("./pages/Start"));
 const AccountPage = lazy(() => import("./pages/Account"));
 const Catalogue = lazy(() => import("./pages/Catalogue"));
 const Help = lazy(() => import("./pages/Help"));
@@ -26,15 +29,18 @@ import { useTheme } from "./context/ThemeContext";
 import { AppShell, Button, Dialog, FormField, NavItem, Select, Sidebar, ThemeToggle, ToastProvider } from "./components/ui";
 import { LoginBrand, SidebarBrand } from "./components/ui/BrandLockup";
 import { SystemWarnings } from "./components/ui/SystemWarnings";
-import { helpPath, TOPIC_BY_PAGE, type AreaPage } from "./navigation";
+import { helpPath, orderedNav, TOPIC_BY_PAGE, type AreaPage } from "./navigation";
+import { useIsNew } from "./lib/useIsNew";
 import { HelpLink } from "./components/help/HelpLink";
 import styles from "./components/ui/design-system.module.css";
 
 const DesignGallery = import.meta.env.DEV ? lazy(() => import("./pages/DesignGallery")) : null;
 
 const NAV_ITEMS: Array<{ page: AreaPage; path: string; label: string; icon: typeof Home }> = [
+  { page: "start", path: "/start", label: "Start", icon: Lightbulb },
   { page: "overview", path: "/overview", label: "Overview", icon: Home },
   { page: "lines", path: "/lines", label: "Lines", icon: Workflow },
+  { page: "apps", path: "/apps", label: "Apps", icon: AppWindow },
   { page: "runs", path: "/runs", label: "Runs", icon: Activity },
   { page: "reviews", path: "/reviews", label: "Reviews", icon: ClipboardCheck },
   { page: "integrations", path: "/integrations", label: "Integrations", icon: Plug },
@@ -138,6 +144,7 @@ function Dashboard({ user, onUserUpdated, onSignOut }: { user: CurrentUser; onUs
   const projectName = projects.find((project) => project.project_id === projectId)?.name || projectId || "Selected project";
   const { data: attention } = useAttention();
   const [moreOpen, setMoreOpen] = useState(false);
+  const isNew = useIsNew(projectId);
   const settingsArea = route.path.startsWith("/settings");
   const waitingCount = attention?.totals.waiting ?? 0;
   const activePage = (page: AreaPage) => page === "settings" ? settingsArea : route.page === page;
@@ -152,7 +159,7 @@ function Dashboard({ user, onUserUpdated, onSignOut }: { user: CurrentUser; onUs
       label="Primary navigation"
       header={<div className={styles.sidebarTop}><SidebarBrand /><ProjectPicker /></div>}
       footer={<AccountMenu user={user} onSignOut={() => void signOut()} />}
-    >{NAV_ITEMS.map((item) => {
+    >{orderedNav(NAV_ITEMS, isNew).map((item) => {
       const Icon = item.icon;
       const badge = item.page === "reviews" && waitingCount > 0 ? <span className={styles.navigationCount}>{waitingCount}</span> : undefined;
       return <NavItem key={item.path} href={item.path} active={activePage(item.page)} icon={<Icon size={18} strokeWidth={1.8} />} badge={badge} onClick={() => goTo(item.path)}>{item.label}</NavItem>;
@@ -165,6 +172,10 @@ function Dashboard({ user, onUserUpdated, onSignOut }: { user: CurrentUser; onUs
           {route.params.edit ? <Production view="lines" projectId={projectId} projectName={projectName} projectLoading={projectLoading} lineId={route.params.line_id} />
             : route.params.id ? <LineDetailPage lineId={route.params.id} projectId={projectId} projectName={projectName} />
               : <LinesPage projectId={projectId} projectName={projectName} projectLoading={projectLoading} stateFilter={route.params.status} />}
+        </Suspense> : null}
+        {route.page === "start" ? <Suspense fallback={<p role="status">Loading…</p>}><Start projectId={projectId} projectLoading={projectLoading} ideaId={route.params.item} /></Suspense> : null}
+        {route.page === "apps" ? <Suspense fallback={<p role="status">Loading apps…</p>}>
+          {route.params.id ? <AppDetailPage appId={route.params.id} projectId={projectId} /> : <AppsPage projectId={projectId} projectName={projectName} projectLoading={projectLoading} />}
         </Suspense> : null}
         {route.page === "runs" ? <Suspense fallback={<p role="status">Loading runs…</p>}>
           {route.params.id ? <RunDetailPage runId={route.params.id} projectId={projectId} projectName={projectName} />
@@ -196,21 +207,25 @@ function Dashboard({ user, onUserUpdated, onSignOut }: { user: CurrentUser; onUs
     </AppShell>
     <nav className={styles.mobileBottomNav} aria-label="Mobile navigation" data-nav-orientation="horizontal">
       {[
+        ...(isNew ? [{ label: "Start", path: "/start", icon: Lightbulb, page: "start" as AreaPage }] : []),
         { label: "Overview", path: "/overview", icon: Home, page: "overview" as AreaPage },
         { label: "Lines", path: "/lines", icon: Workflow, page: "lines" as AreaPage },
         { label: "Reviews", path: "/reviews", icon: ClipboardCheck, page: "reviews" as AreaPage },
-        { label: "Integrations", path: "/integrations", icon: Plug, page: "integrations" as AreaPage },
+        ...(isNew ? [] : [{ label: "Integrations", path: "/integrations", icon: Plug, page: "integrations" as AreaPage }]),
       ].map((item) => {
         const Icon = item.icon;
         return <Button variant="ghost" key={item.path} type="button" className={`mobile-nav-item ${styles.mobileNavItem}${activePage(item.page) ? ` ${styles.mobileNavItemActive}` : ""}`} aria-current={activePage(item.page) ? "page" : undefined} onClick={() => goTo(item.path)}>
           <span className={styles.mobileNavIcon}><Icon size={18} aria-hidden="true" />{item.page === "reviews" && waitingCount > 0 ? <span className={styles.mobileNavBadge}>{waitingCount}</span> : null}</span><span>{item.label}</span>
         </Button>;
       })}
-      <Button variant="ghost" type="button" className={`mobile-nav-item ${styles.mobileNavItem}${moreOpen || ["runs", "catalogue", "help", "settings", "operator", "telegram", "logs", "social"].includes(route.page) ? ` ${styles.mobileNavItemActive}` : ""}`} aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}><MoreHorizontal size={18} aria-hidden="true" /><span>More</span></Button>
+      <Button variant="ghost" type="button" className={`mobile-nav-item ${styles.mobileNavItem}${moreOpen || [isNew ? "integrations" : "start", "apps", "runs", "catalogue", "help", "settings", "operator", "telegram", "logs", "social"].includes(route.page) ? ` ${styles.mobileNavItemActive}` : ""}`} aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}><MoreHorizontal size={18} aria-hidden="true" /><span>More</span></Button>
     </nav>
     <Dialog open={moreOpen} title="More" description="Additional areas, project, and account." onClose={() => setMoreOpen(false)} className={styles.mobileMoreDialog} backdropClassName={styles.mobileMoreBackdrop}>
       <div className={styles.moreLinks} role="group" aria-label="More navigation">
         {TOPIC_BY_PAGE[route.page] ? <NavItem href={helpPath(TOPIC_BY_PAGE[route.page]!)} icon={<CircleHelp size={18} />} onClick={() => goTo(helpPath(TOPIC_BY_PAGE[route.page]!))}>Help with this page</NavItem> : null}
+        {isNew ? <NavItem href="/integrations" active={route.page === "integrations"} icon={<Plug size={18} />} onClick={() => goTo("/integrations")}>Integrations</NavItem>
+          : <NavItem href="/start" active={route.page === "start"} icon={<Lightbulb size={18} />} onClick={() => goTo("/start")}>Start from an idea</NavItem>}
+        <NavItem href="/apps" active={route.page === "apps"} icon={<AppWindow size={18} />} onClick={() => goTo("/apps")}>Apps</NavItem>
         <NavItem href="/runs" active={route.page === "runs"} icon={<Activity size={18} />} onClick={() => goTo("/runs")}>Runs</NavItem>
         <NavItem href="/catalogue" active={route.page === "catalogue"} icon={<Archive size={18} />} onClick={() => goTo("/catalogue")}>Catalogue</NavItem>
         <NavItem href="/help" active={route.page === "help"} icon={<CircleHelp size={18} />} onClick={() => goTo("/help")}>Help</NavItem>

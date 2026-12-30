@@ -1,0 +1,24 @@
+Render turns a template into a page.
+
+Usage:
+  site render [flags] TEMPLATE
+
+Aliases:
+  render, r
+
+Examples:
+  site render page.tmpl --data values.json
+
+Flags:
+  -d, --data file             read values from file
+      --define stringArray    set one value, can be repeated
+  -h, --help                  help for render
+      --indent int            spaces for each level (default 2)
+      --minify                make the page smaller (default true)
+  -o, --output string         file to write to (default "page.html")
+      --tags strings          only these tags
+      --timeout duration      stop after this time (default 30s)
+
+Global Flags:
+      --log-level string   one of: debug, info, warn, error (default "info")
+  -v, --verbose            more output

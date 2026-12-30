@@ -43,8 +43,11 @@ _tenant_runtimes = {}
 _tenant_lock = RLock()
 
 
-def management_service(tenant_id: str, actor_id: str = "admin"):
-    """Shared management composition for HTTP and assistant entry points."""
+def management_service(tenant_id: str, actor_id: str = "admin", *, server_admin: bool = False):
+    """Shared management composition for HTTP and assistant entry points.
+
+    ``server_admin``: the person behind the request administers the whole server (services/credential_access.py).
+    """
     from app.services.integration_management import IntegrationManagementService
     from app.services.resource_lifecycle_host import get_resource_lifecycle_coordinator
     from app.services.tenant_schema import DEFAULT_TENANT_ID
@@ -72,7 +75,7 @@ def management_service(tenant_id: str, actor_id: str = "admin"):
             lifecycle.recover_enabled()
     return IntegrationManagementService(
         registry, profiles, providers, lifecycle=lifecycle,
-        resource_lifecycle=get_resource_lifecycle_coordinator(tenant_id), actor_id=actor_id,
+        resource_lifecycle=get_resource_lifecycle_coordinator(tenant_id), actor_id=actor_id, server_admin=server_admin,
     )
 
 

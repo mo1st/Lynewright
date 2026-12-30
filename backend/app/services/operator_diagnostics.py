@@ -243,6 +243,23 @@ def default_component_registry(
         return {"status": "healthy" if ready else "degraded",
                 "workers": len(workers), "ready_workers": ready}
 
+    def apps_health() -> dict[str, Any]:
+        from app.services.apps_helpers import shortcomings
+        from app.services.apps_store import apps_enabled, helper_rows
+        if not apps_enabled():
+            return {"status": "disabled", "detail": "Apps are switched off."}
+        with scoped_store.connection() as db:
+            if not table_exists(db, "app_helpers"):
+                return {"status": "unknown", "computers": 0, "ready_computers": 0, "apps_by_state": {}}
+            computers = helper_rows(db, tenant)
+            ready = sum(1 for row in computers if not shortcomings(db, row))
+            states = {str(row[0]): int(row[1]) for row in db.execute(
+                "SELECT state,COUNT(*) FROM apps WHERE tenant_id=? AND removed_at IS NULL" + project_clause + " GROUP BY state",
+                (tenant, *project_args)).fetchall()}
+        broken = states.get("failed", 0) + states.get("unhealthy", 0) + states.get("waiting_to_restart", 0)
+        status = "unknown" if not computers and not states else "degraded" if broken or not ready else "healthy"
+        return {"status": status, "computers": len(computers), "ready_computers": ready, "apps_by_state": states}
+
     def integration_protocol_health() -> dict[str, Any]:
         from app.services.integration_drafts import IntegrationDraftService
         with scoped_store.connection() as db:
@@ -416,6 +433,15 @@ def default_component_registry(
         safe_actions=("deployments.workers", "source_runtimes.inspect"),
         relevant_setting_keys=("LYNEWRIGHT_SOURCE_RUNTIMES_ENABLED",),
         remediation_notes="Private hosting needs fresh runtime capabilities and an approved exact runtime intent.",
+        tags=("integrations", "workers", "runtime"),
+    ))
+    registry.register(ComponentDescriptor(
+        component_id="apps",
+        summary="Programs of a project that a connected computer builds, runs and watches.",
+        dependencies=("database",),
+        health_check=apps_health,
+        relevant_setting_keys=("LYNEWRIGHT_APPS_ENABLED",),
+        remediation_notes="apps.get shows why an app failed and apps.logs its messages. Without a ready computer nothing can start: connect one under Apps > Computers.",
         tags=("integrations", "workers", "runtime"),
     ))
     registry.register(ComponentDescriptor(

@@ -1,0 +1,52 @@
+format: lynewright-app-recipe/1
+id: go
+name: Go
+priority: 100
+detect_files: [go.mod]
+build_image: docker.io/library/golang:1.26-bookworm
+# A small Debian with the certificates that are needed for https.
+run_image: docker.io/library/buildpack-deps:bookworm-curl
+default_version: "1.26"
+versions:
+  "1.26": {build_image: "docker.io/library/golang:1.26-bookworm"}
+  "1.27": {build_image: "docker.io/library/golang:1.27-bookworm"}
+version_files:
+  # A newer Go also builds older projects, so this is the lowest version that fits.
+  go.mod: '>= ^go\s+(\d+\.\d+)'
+variants:
+  # A project without packages. Nothing is downloaded, so no website is allowed.
+  - id: alone
+    when_files: ["@alone"]
+    build:
+      - argv: [go, build, -trimpath, -o, /work/out/bin/, ./...]
+        environment: {GOPATH: /work/cache/go, GOCACHE: /work/cache/go-build, GOTOOLCHAIN: local, GOPROXY: "off", GOTELEMETRY: "off"}
+  - id: vendor
+    when_files: [vendor/modules.txt]
+    build:
+      - argv: [go, build, -trimpath, -o, /work/out/bin/, ./...]
+        environment: {GOFLAGS: -mod=vendor, GOPATH: /work/cache/go, GOCACHE: /work/cache/go-build, GOTOOLCHAIN: local, GOPROXY: "off", GOTELEMETRY: "off"}
+  - id: workspace
+    when_files: [go.work]
+    build_hosts: &hosts [proxy.golang.org, sum.golang.org, storage.googleapis.com]
+    fetch:
+      - argv: [go, mod, download]
+        environment: {GOFLAGS: -modcacherw, GOPATH: /work/cache/go, GOCACHE: /work/cache/go-build, GOPROXY: "https://proxy.golang.org", GOTOOLCHAIN: auto, GOTELEMETRY: "off"}
+    build:
+      - argv: [go, build, -trimpath, -o, /work/out/bin/, ./...]
+        environment: {GOFLAGS: -modcacherw, GOPATH: /work/cache/go, GOCACHE: /work/cache/go-build, GOPROXY: "off", GOSUMDB: "off", GOTOOLCHAIN: auto, GOTELEMETRY: "off"}
+  - id: modules
+    when_files: []
+    build_hosts: *hosts
+    fetch:
+      # Only downloads and checks the checksums. Go starts no code of a package here.
+      - argv: [go, mod, download]
+        environment: {GOFLAGS: "-mod=mod -modcacherw", GOPATH: /work/cache/go, GOCACHE: /work/cache/go-build, GOPROXY: "https://proxy.golang.org", GOTOOLCHAIN: auto, GOTELEMETRY: "off"}
+    build:
+      - argv: [go, build, -trimpath, -o, /work/out/bin/, ./...]
+        environment: {GOFLAGS: "-mod=mod -modcacherw", GOPATH: /work/cache/go, GOCACHE: /work/cache/go-build, GOPROXY: "off", GOSUMDB: "off", GOTOOLCHAIN: auto, GOTELEMETRY: "off"}
+starts:
+  - {when_file: "@programs", when_text: '^(\S+) ', argv: ["/app/.out/bin/{1}"], kind: command}
+limits: {build_memory_mb: 2048}
+notes: >-
+  Every program of the module is built. Packages come from the public Go proxy, and their checksums are checked.
+  Private packages need another way: put them into the vendor folder.

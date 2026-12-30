@@ -1,0 +1,5 @@
+# The checksums in SHA256SUMS count for the exact bytes, so Git must never change line endings here.
+windows/*.cmd -text whitespace=cr-at-eol
+macos/*.command -text
+SHA256SUMS text eol=lf
+*.sh text eol=lf

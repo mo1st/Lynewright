@@ -1,0 +1,20 @@
+Usage: join-lines [OPTION]... [FILE]...
+   or:  join-lines [OPTION]... --files-from=F
+Join lines of each FILE.
+
+With no FILE, or when FILE is -, read standard input.
+
+Mandatory arguments to long options are mandatory for short options too.
+  -b, --bytes=LIST        select only these bytes
+      --color[=WHEN]      colour the output; WHEN can be 'always' or 'never'
+  -d, --delimiter=DELIM   use DELIM instead of TAB
+      --files-from=F      read input from the files specified in file F
+  -n, --number=NUM        join NUM lines
+  -o, --output=FILE       write result to FILE instead of standard output
+  -0 .. -9                how hard to try
+  -z, --zero-terminated   line delimiter is NUL, not newline
+      --help        display this help and exit
+      --version     output version information and exit
+
+Examples:
+  join-lines -n 2 file  Join two lines.

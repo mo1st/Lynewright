@@ -259,7 +259,7 @@ def test_claim_sends_only_declared_bound_credentials_and_never_persists_them(
     connections = ConnectionProfileService(store, tenant_id=TENANT, registry=registry, endpoint_validator=lambda _url: {})
     connection = connections.create(
         integration_id, name="Runner connection", connection_id="runner-connection",
-        project_id=PROJECT, credential_refs=["declared_ref", "not_declared"],
+        project_id=PROJECT, credential_refs=["declared_ref", "not_declared"], server_admin=True,
     )
     queued = _enqueue(store, integration_id, connection_id=str(connection["id"]))
     token = IntegrationRunnerService(store, tenant_id=TENANT).create_or_rotate(integration_id)["token"]

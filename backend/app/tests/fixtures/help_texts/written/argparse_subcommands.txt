@@ -1,0 +1,13 @@
+usage: pack [-h] [--quiet] {create,list,extract} ...
+
+Small archives.
+
+positional arguments:
+  {create,list,extract}
+    create              make a new archive
+    list                show what is inside
+    extract             unpack an archive
+
+options:
+  -h, --help            show this help message and exit
+  --quiet               no messages

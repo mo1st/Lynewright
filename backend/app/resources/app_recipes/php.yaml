@@ -1,0 +1,61 @@
+format: lynewright-app-recipe/1
+id: php
+name: PHP
+priority: 90
+detect_files: [composer.json, index.php, public/index.php]
+# The build image brings Composer. The program runs on the plain PHP image.
+build_image: docker.io/library/composer:2.10
+run_image: docker.io/library/php:8.5-cli-bookworm
+default_version: "8.5"
+versions:
+  "8.2": {run_image: "docker.io/library/php:8.2-cli-bookworm"}
+  "8.3": {run_image: "docker.io/library/php:8.3-cli-bookworm"}
+  "8.4": {run_image: "docker.io/library/php:8.4-cli-bookworm"}
+  "8.5": {run_image: "docker.io/library/php:8.5-cli-bookworm"}
+  "8.6": {run_image: "docker.io/library/php:8.6-cli-bookworm"}
+version_files:
+  .php-version: '^\s*(\d+\.\d+)'
+  composer.json: '"require"\s*:\s*\{(?:(?!"require")[^}])*"php"\s*:\s*"([^"]+)"'
+environment:
+  PHP_CLI_SERVER_WORKERS: "4"
+  LOG_CHANNEL: stderr
+  VIEW_COMPILED_PATH: /tmp
+variants:
+  # A project without packages. Nothing is downloaded, so no website is allowed.
+  - id: alone
+    when_files: ["@alone"]
+    build:
+      - argv: [sh, -c, 'if [ -f composer.json ]; then exec composer dump-autoload --no-interaction --optimize --no-dev --no-scripts --ignore-platform-reqs; fi']
+        environment: {COMPOSER_ALLOW_SUPERUSER: "1", COMPOSER_HOME: /work/cache/composer, COMPOSER_DISABLE_NETWORK: "1"}
+  - id: composer-locked
+    when_files: [composer.lock]
+    build_hosts: &hosts [repo.packagist.org, packagist.org, api.github.com, codeload.github.com]
+    fetch:
+      - argv: &install [composer, install, --no-interaction, --no-progress, --no-dev, --prefer-dist, --no-scripts, --no-plugins, --no-autoloader, --ignore-platform-reqs]
+        environment: &composer {COMPOSER_ALLOW_SUPERUSER: "1", COMPOSER_HOME: /work/cache/composer, COMPOSER_CACHE_DIR: /work/cache/composer/files}
+    build: &build
+      - argv: [composer, dump-autoload, --no-interaction, --optimize, --no-dev, --no-scripts, --ignore-platform-reqs]
+        environment: &offline {COMPOSER_ALLOW_SUPERUSER: "1", COMPOSER_HOME: /work/cache/composer, COMPOSER_CACHE_DIR: /work/cache/composer/files, COMPOSER_DISABLE_NETWORK: "1"}
+      - argv: [sh, -c, 'if grep -q "\"post-autoload-dump\"" composer.json; then exec composer run-script --no-interaction --no-dev post-autoload-dump; fi']
+        environment: *offline
+        optional: true
+  - id: composer
+    when_files: [composer.json]
+    build_hosts: *hosts
+    fetch:
+      # Without a lock file the newest versions are taken that fit the PHP that runs the program.
+      - {argv: [composer, config, platform.php, "{version}.0"], environment: *composer}
+      - {argv: *install, environment: *composer}
+    build: *build
+  - id: plain
+    when_files: []
+starts:
+  - {when_file: Procfile, when_text: '^worker:\s*(?:heroku-)?(php .+)$', argv: [sh, -c, 'exec {1}'], kind: background}
+  - {when_file: public/index.php, argv: [php, -S, "0.0.0.0:{port}", -t, public]}
+  - {when_file: web/index.php, argv: [php, -S, "0.0.0.0:{port}", -t, web]}
+  - {when_file: index.php, argv: [php, -S, "0.0.0.0:{port}", -t, .]}
+  - {when_file: "@programs", when_text: '^\S+ (.+)$', argv: [php, "{1}"], kind: command}
+  - {when_file: "main.php|app.php|bot.php|worker.php|server.php", argv: [php, "{file}"], kind: background}
+notes: >-
+  The web server that is part of PHP is used. It is meant for small sites and tools, not for a busy public site. Extensions that the
+  PHP image does not bring, for example for MySQL, are not added; use a container file for those.

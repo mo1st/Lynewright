@@ -9,7 +9,7 @@ import type { LayoutFinding } from "../src/lib/layoutAudit";
  * squeezed, or makes the page scroll sideways (src/lib/layoutAudit.ts).
  * A new page only needs to be added to `routes`.
  */
-const routes = ["/overview", "/lines", "/runs", "/reviews", "/integrations", "/catalogue", "/settings", "/settings/operator", "/settings/telegram",
+const routes = ["/overview", "/start", "/lines", "/apps", "/runs", "/reviews", "/integrations", "/catalogue", "/settings", "/settings/operator", "/settings/telegram",
   "/settings/logs", "/settings/users", "/settings/assistants", "/settings/credentials", "/settings/media", "/settings/limits", "/settings/resources",
   "/settings/social", "/settings/health", "/settings/projects", "/help", "/account", "/design"];
 const widths = [{ name: "desktop", width: 1366, height: 850 }, { name: "tablet", width: 900, height: 800 }, { name: "phone", width: 375, height: 812 }];

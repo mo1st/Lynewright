@@ -26,7 +26,7 @@ from app.routers import (
     health, integration_gateway, integration_management, integration_deployments, interactions,
     integration_runner, mcp_oauth, media_library, media_links, media_uploads, operator, platform_mcp_clients,
     production_lines, review_images, runtime_jobs, settings, telegram_webhooks, tenants, workspace_removal,
-    social_oauth, helpdesk, health_watch,
+    social_oauth, helpdesk, health_watch, apps, ideas,
 )
 from app.security import _auth_enforced
 from app.services.application_logging import log_event
@@ -167,7 +167,7 @@ CORE_ROUTERS = (
     platform_mcp_clients, application_logs, telegram_webhooks, control_plane,
     ai_provider_settings, ai_readiness, settings, runtime_jobs, review_images,
     media_library, media_links, media_uploads, catalogue, integration_runner, integration_deployments,
-    workspace_removal, social_oauth, attention, helpdesk, health_watch,
+    workspace_removal, social_oauth, attention, helpdesk, health_watch, apps, ideas,
 )
 for router_module in CORE_ROUTERS:
     app.include_router(router_module.router)

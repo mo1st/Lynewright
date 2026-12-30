@@ -7,7 +7,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
  */
 // This line comes with LYNEWRIGHT_DEMO=1.
 const demo = "demo-write-review-format-notify";
-const routes = ["/lines", "/lines?line_id=new&edit=1", `/lines?line_id=${demo}&edit=1`, `/lines/${demo}`, "/runs", "/reviews", "/integrations", "/catalogue", "/settings", "/settings/operator", "/settings/telegram",
+const routes = ["/start", "/apps", "/lines", "/lines?line_id=new&edit=1", `/lines?line_id=${demo}&edit=1`, `/lines/${demo}`, "/runs", "/reviews", "/integrations", "/catalogue", "/settings", "/settings/operator", "/settings/telegram",
   "/settings/logs", "/settings/users", "/settings/assistants", "/settings/credentials", "/settings/media", "/settings/limits", "/settings/resources",
   "/settings/social", "/settings/health", "/settings/projects", "/help", "/account", "/design"];
 // Buttons that open a form without changing anything.

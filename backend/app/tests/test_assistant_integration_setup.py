@@ -35,7 +35,7 @@ def setup_draft(monkeypatch):
     monkeypatch.setattr(registry, "current_actor", lambda: actor)
     monkeypatch.setattr(registry, "consume_actor_call", lambda _actor: None)
     monkeypatch.setattr("app.services.assistant_tools._project", lambda _actor, _requested="": ("ten_default", "prj_1"))
-    monkeypatch.setattr("app.services.integration_host.management_service", lambda *_args: manager)
+    monkeypatch.setattr("app.services.integration_host.management_service", lambda *_args, **_kwargs: manager)
     yield registry, actor, service, draft
     db.close()
 

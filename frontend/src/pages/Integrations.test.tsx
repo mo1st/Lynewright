@@ -17,7 +17,8 @@ const { integrationApiMock, getCredentialsMock, productionLinesApiMock } = vi.ho
 }));
 
 vi.mock("../api/integrationManagementClient", () => ({ integrationManagementApi: integrationApiMock }));
-vi.mock("../api/client", () => ({ api: { getCredentials: getCredentialsMock } }));
+const { ApiError } = vi.hoisted(() => ({ ApiError: class ApiError extends Error { constructor(readonly status: number, message: string) { super(message); } } }));
+vi.mock("../api/client", () => ({ ApiError, api: { getCredentials: getCredentialsMock } }));
 vi.mock("../api/productionLinesClient", async (importOriginal) => ({ ...(await importOriginal<typeof import("../api/productionLinesClient")>()), productionLinesApi: productionLinesApiMock }));
 vi.mock("../context/ProjectContext", () => ({ useProject: () => ({ projectId: "project-1", projects: [] }) }));
 vi.mock("../components/integrations/AuthorizationSection", () => ({ default: () => null }));
@@ -214,7 +215,7 @@ describe("Integration workspace", () => {
       lines: [{ id: "line-1", name: "Publishing line", project_id: "project-1", enabled: true, operations: ["writer.render"] }],
       connections: [{ id: "conn-1", name: "Main" }], mappings: { mcp_mappings: 1 }, runner_tokens: 0,
       stored_wheel: null, staging_files: [], media: [], settings: true,
-      credentials: { used: ["writer.api"], exclusive: ["writer.api"], shared: [] },
+      credentials: { used: ["writer.api"], exclusive: ["writer.api"], shared: [], can_delete: true },
       listed_package: false, runner_instruction: "Stop and remove this integration's runner container using your deployment tools.",
     });
     const { host, root } = setup(`/integrations/${item.integration.id}`, [item]);
@@ -225,6 +226,7 @@ describe("Integration workspace", () => {
     expect(integrationApiMock.removalPreview).toHaveBeenCalledWith(item.integration.id);
     expect(host.textContent).toContain("Publishing line");
     expect(host.textContent).toContain("Credentials are kept by default");
+    expect(host.textContent).toContain("Also delete credentials used only by this integration: writer.api");
     expect(host.textContent).toContain("Integration ID");
     expect(host.querySelector('[aria-label="Copy Integration ID"]')).not.toBeNull();
     expect(host.textContent).toContain(item.integration.id);
@@ -245,13 +247,34 @@ describe("Integration workspace", () => {
     act(() => root.unmount());
   });
 
+  it("lets somebody who is no administrator of the server remove an integration, without a choice about credentials", async () => {
+    const item = makeIntegration("lynewright.integration.guest", { runtime: "openapi" });
+    const preview = {
+      integration_id: item.integration.id, name: item.integration.name, bundled: false, blocked: false, blocked_reasons: [], disable_lines_blocked_reasons: [],
+      lines: [], connections: [], mappings: {}, runner_tokens: 0, stored_wheel: null, staging_files: [], media: [], settings: false, listed_package: false,
+    };
+    for (const [used, words] of [[["guest.key"], "Used: guest.key"], [[], "Stored credentials are kept"]] as const) {
+      getCredentialsMock.mockRejectedValue(new ApiError(403, "Administrator access required."));
+      integrationApiMock.removalPreview.mockResolvedValue({ ...preview, credentials: { used, exclusive: [], shared: [], can_delete: false } });
+      const { host, root } = setup(`/integrations/${item.integration.id}`, [item]);
+      getCredentialsMock.mockRejectedValue(new ApiError(403, "Administrator access required."));
+      await act(async () => { root.render(<Integrations />); await new Promise((resolve) => setTimeout(resolve, 0)); });
+      expect(host.textContent).not.toContain("Administrator access required");
+      await act(async () => { host.querySelector("summary")!.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+      await act(async () => { [...host.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Remove")!.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+      expect(host.textContent).toContain(words); expect(host.textContent).toContain("Only an administrator of this server can delete");
+      expect(host.textContent).not.toContain("Also delete"); expect(host.textContent).not.toContain("No exclusive"); expect(host.textContent).not.toContain("No stored credentials are used");
+      act(() => root.unmount());
+    }
+  });
+
   it("keeps removal disabled when the preview reports a hard block", async () => {
     const item = makeIntegration("lynewright.integration.busy", { runtime: "mcp" });
     integrationApiMock.removalPreview.mockResolvedValue({
       integration_id: item.integration.id, name: item.integration.name, bundled: false, blocked: true,
       blocked_reasons: ["Runner invocations are active."], disable_lines_blocked_reasons: ["Runner invocations are active."], lines: [], connections: [], mappings: {}, runner_tokens: 1,
       stored_wheel: null, staging_files: [], media: [], settings: false,
-      credentials: { used: [], exclusive: [], shared: [] }, listed_package: false,
+      credentials: { used: [], exclusive: [], shared: [], can_delete: true }, listed_package: false,
     });
     const { host, root } = setup(`/integrations/${item.integration.id}`, [item]);
     await act(async () => { root.render(<Integrations />); await new Promise((resolve) => setTimeout(resolve, 0)); });

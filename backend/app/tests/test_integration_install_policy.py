@@ -57,7 +57,7 @@ def _manager(*, actor: str = "admin-policy-test") -> tuple[IntegrationManagement
     registry = IntegrationRegistry(store)
     connections = ConnectionProfileService(store, registry=registry, endpoint_validator=lambda _url: {})
     return IntegrationManagementService(
-        registry, connections, ContributionRegistry(registry, connections=connections), actor_id=actor,
+        registry, connections, ContributionRegistry(registry, connections=connections), actor_id=actor, server_admin=True,
     ), db
 
 

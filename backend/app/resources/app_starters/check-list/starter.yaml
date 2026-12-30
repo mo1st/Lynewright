@@ -1,0 +1,43 @@
+id: check-list
+name: List to check and approve
+about: >-
+  Lynewright shows you a list on the days you choose and waits until you have looked at it. You approve or refuse it, and the answer is
+  kept. It needs no AI and no other integration.
+kind: line
+language: line
+needs: []
+strong:
+  en: [checklist*, check list*, check and approve, approve, approval*, sign off, to-do list, routine*]
+  ar: [قائمة مهام, قائمة تحقق, موافقة]
+  fr: [liste de contrôle, approuver, approbation, checklist*]
+  es: [lista de control, aprobar, aprobación, checklist*]
+  de: [checkliste*, freigabe*, freigeben, genehmig*, abhaken]
+words:
+  en: [check*, list, every day, every week, remind*, tasks, opening, closing, safety, confirm]
+  ar: [قائمة, كل يوم, تذكير, مهام]
+  fr: [liste, rappel*, tâches, chaque jour, contrôle*]
+  es: [lista, recordar, tareas, cada día, control*]
+  de: [liste, erinner*, aufgaben, jeden tag, prüf*, kontroll*]
+questions:
+  - {id: points, text: "What must be checked?", type: lines, required: true, least: 1, most: 50, limit: 300, example: Emergency exit is free}
+  - id: days
+    text: On which days?
+    type: choices
+    least: 1
+    default: [mon, tue, wed, thu, fri]
+    choices: [{id: mon, text: Monday}, {id: tue, text: Tuesday}, {id: wed, text: Wednesday}, {id: thu, text: Thursday}, {id: fri, text: Friday}, {id: sat, text: Saturday}, {id: sun, text: Sunday}]
+  - {id: time, text: "At what time?", type: time, default: "08:00"}
+  - {id: timezone, text: Time zone, type: timezone, default: UTC}
+definition:
+  stages:
+    - {id: review, kind: "gate:review", items_template: "{{answer:points|labels}}"}
+    - {id: tell, kind: notify, message_template: "The list {{run.vars.name}} was checked and approved."}
+rule:
+  trigger_type: schedule
+  trigger_config: {kind: weekly, days: "{{answer:days}}", time: "{{answer:time}}", timezone: "{{answer:timezone}}"}
+  payload: {name: "{{answer:name}}"}
+first_run: true
+plan:
+  - It shows you the list on the chosen days at {{time}} ({{timezone}}) and waits for your decision.
+  - You find it under Reviews, and in Telegram when that is connected.
+  - Every decision is kept with its day.

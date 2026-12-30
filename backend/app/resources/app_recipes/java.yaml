@@ -1,0 +1,64 @@
+format: lynewright-app-recipe/1
+id: java
+name: Java or Kotlin (Maven)
+priority: 100
+detect_files: [pom.xml]
+build_image: docker.io/library/maven:3.9-eclipse-temurin-21
+run_image: docker.io/library/eclipse-temurin:21-jre
+default_version: "21"
+versions:
+  "17": {build_image: "docker.io/library/maven:3.9-eclipse-temurin-17", run_image: "docker.io/library/eclipse-temurin:17-jre"}
+  "21": {build_image: "docker.io/library/maven:3.9-eclipse-temurin-21", run_image: "docker.io/library/eclipse-temurin:21-jre"}
+  "25": {build_image: "docker.io/library/maven:3.9-eclipse-temurin-25", run_image: "docker.io/library/eclipse-temurin:25-jre"}
+version_files:
+  # A newer Java also builds older projects, so this is the lowest version that fits.
+  pom.xml: '>= <(?:maven\.compiler\.release|maven\.compiler\.target|maven\.compiler\.source|java\.version|release)>\s*(?:1\.)?(\d+)\s*<'
+environment:
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -Djava.io.tmpdir=/tmp
+variants:
+  - id: maven
+    when_files: []
+    build_hosts: [repo.maven.apache.org]
+    fetch:
+      # Java does not read the usual proxy settings, so they are written into the settings file of Maven.
+      - argv:
+          - sh
+          - -c
+          - |
+            mkdir -p /work/home
+            p="${HTTPS_PROXY:-${https_proxy:-}}"; p="${p#*://}"; p="${p%/}"
+            if [ -n "$p" ]; then
+              printf '<settings><proxies><proxy><id>one</id><active>true</active><protocol>https</protocol><host>%s</host><port>%s</port></proxy><proxy><id>two</id><active>true</active><protocol>http</protocol><host>%s</host><port>%s</port></proxy></proxies></settings>' "${p%:*}" "${p##*:}" "${p%:*}" "${p##*:}" > /work/home/settings.xml
+            else echo '<settings/>' > /work/home/settings.xml; fi
+      - argv: [mvn, --batch-mode, --no-transfer-progress, -s, /work/home/settings.xml, "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:go-offline"]
+        environment: &maven {MAVEN_OPTS: "-Dmaven.repo.local=/work/cache/m2 -Duser.home=/work/home", MAVEN_SKIP_RC: "1"}
+      # The first step leaves out some packages when two versions compete. This one takes exactly what the build will ask for.
+      # A project of several parts cannot find its own parts yet and reports that; the build then has them.
+      - argv: [mvn, --batch-mode, --no-transfer-progress, --fail-at-end, -s, /work/home/settings.xml, "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve"]
+        environment: *maven
+        optional: true
+    build:
+      - argv: [mvn, --batch-mode, --offline, -s, /work/home/settings.xml, -Dmaven.test.skip=true, package,
+               "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies", -DoutputDirectory=/work/out/lib, -DincludeScope=runtime]
+        environment: *maven
+      # The biggest file is the one with everything inside, when the project makes such a file.
+      - argv:
+          - sh
+          - -c
+          - |
+            mkdir -p /work/out/lib
+            find . -path '*/target/*.jar' ! -path '*/target/*/*' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-tests.jar' ! -name 'original-*.jar' > /work/jars
+            [ -s /work/jars ] || { echo 'The build made no .jar file.'; exit 1; }
+            while read -r f; do printf '%s %s\n' "$(wc -c < "$f")" "$f"; done < /work/jars | sort -n | tail -n 1 | cut -d' ' -f2- > /work/biggest
+            cp "$(cat /work/biggest)" /work/out/app.jar
+            while read -r f; do cp "$f" /work/out/lib/; done < /work/jars
+            if [ -d target/quarkus-app ]; then cp -R target/quarkus-app /work/out/quarkus-app; fi
+starts: &starts
+  - {when_file: "**/*.java|**/*.kt", when_text: '^@SpringBootApplication', argv: [java, -jar, /app/.out/app.jar], environment: {SERVER_PORT: "{port}", SERVER_ADDRESS: 0.0.0.0}}
+  - {when_file: "@depends", when_text: '^io\.quarkus:', argv: [java, -jar, /app/.out/quarkus-app/quarkus-run.jar], environment: {QUARKUS_HTTP_PORT: "{port}", QUARKUS_HTTP_HOST: 0.0.0.0}}
+  - {when_file: "**/*.java", when_text: '\bstatic\s+(?:final\s+)?void\s+main\s*\(', argv: [java, -cp, "/app/.out/lib/*:/app/.out/app.jar", "{module}"], kind: command, environment: {MICRONAUT_SERVER_PORT: "{port}"}}
+  - {when_file: "**/*.kt", when_text: '^(?:suspend\s+)?fun\s+main\s*\(', argv: [java, -cp, "/app/.out/lib/*:/app/.out/app.jar", "{module}Kt"], kind: command, environment: {MICRONAUT_SERVER_PORT: "{port}"}}
+limits: {memory_mb: 768, build_memory_mb: 2048}
+notes: >-
+  Maven downloads the packages and its own plugins first, then builds without network. The tests of the project are not run.
+  The Maven that belongs to the image is used, not the one that a wrapper script would download.

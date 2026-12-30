@@ -19,6 +19,8 @@ From nothing to your first own line. You need no account, no cloud service and n
 
 ## 2. Install
 
+If you do not want to use a terminal, take the [file to double-click](../installers/README.md) for Windows. The file for the Mac needs one short line in Terminal. Both are new; when one stops, it says why, and the line below still works.
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/mo1st/Lynewright/main/install.sh | sh
 ```
@@ -94,16 +96,17 @@ What you just used:
 | `{{run.vars.task}}` | A value that is given at the start |
 | `{{stages.ask.output...}}` | The result of an earlier step, by its `id` |
 
-You can also build the steps with **Add stage** and forms, or ask a connected [AI assistant](assistants.md) to draft the line.
+You can also build the steps with **Add a step** and forms, or ask a connected [AI assistant](assistants.md) to draft the line.
 
 ## 6. Go further
 
-1. **Connect a tool.** Open **Integrations** and enable one that comes with Lynewright, or [add your own](integrations-howto.md).
-2. **Copy a bigger line** from [Example lines](examples.md) and change it.
-3. **Control it by chatting** in the Gemini or ChatGPT app: [connect an assistant](assistants.md). No command line is needed.
-4. **Get questions on your phone** with [Telegram](telegram.md).
-5. **Start a line by itself** with an [automation rule](automation-rules.md), for example every morning.
-6. **Learn every kind of step** in [Production lines](lines.md).
+1. **Make an app.** Open **Start** and write what you want in one sentence, or open **Apps** and paste the address of a GitHub project. [Apps](apps.md) explains it.
+2. **Connect a tool.** Open **Integrations** and enable one that comes with Lynewright, or [add your own](integrations-howto.md).
+3. **Copy a bigger line** from [Example lines](examples.md) and change it.
+4. **Control it by chatting** in the Gemini or ChatGPT app: [connect an assistant](assistants.md). No command line is needed.
+5. **Get questions on your phone** with [Telegram](telegram.md).
+6. **Start a line by itself** with an [automation rule](automation-rules.md), for example every morning.
+7. **Learn every kind of step** in [Production lines](lines.md).
 
 ## Install by hand
 

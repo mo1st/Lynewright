@@ -1,0 +1,189 @@
+format: lynewright-app-recipe/1
+id: node
+name: Node.js (JavaScript or TypeScript)
+priority: 100
+detect_files: [package.json]
+build_image: docker.io/library/node:24-bookworm
+run_image: docker.io/library/node:24-bookworm-slim
+default_version: "24"
+versions:
+  "20": {build_image: "docker.io/library/node:20-bookworm", run_image: "docker.io/library/node:20-bookworm-slim"}
+  "22": {build_image: "docker.io/library/node:22-bookworm", run_image: "docker.io/library/node:22-bookworm-slim"}
+  "24": {build_image: "docker.io/library/node:24-bookworm", run_image: "docker.io/library/node:24-bookworm-slim"}
+  "26": {build_image: "docker.io/library/node:26-bookworm", run_image: "docker.io/library/node:26-bookworm-slim"}
+version_files:
+  .nvmrc: '^\s*(\S+)'
+  .node-version: '^\s*(\S+)'
+  package.json: '"engines"\s*:\s*\{(?:(?!"engines")[^}])*"node"\s*:\s*"([^"]+)"'
+environment:
+  NODE_ENV: production
+  NPM_CONFIG_CACHE: /tmp/.npm
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+  NEXT_TELEMETRY_DISABLED: "1"
+variants:
+  # A project without packages. Nothing is downloaded, so no website is allowed.
+  - id: alone
+    when_files: ["@alone"]
+    build:
+      - argv: [npm, run, build, --if-present]
+        environment: {npm_config_cache: /work/cache/npm, npm_config_offline: "true", npm_config_update_notifier: "false"}
+  - id: pnpm
+    when_files: [pnpm-lock.yaml]
+    build_hosts: [registry.npmjs.org]
+    fetch:
+      - argv: [npm, install, --global, --prefix, /work/tools, --ignore-scripts, --no-audit, --no-fund, pnpm@10]
+        environment: &npm
+          npm_config_cache: /work/cache/npm
+          npm_config_update_notifier: "false"
+      # The scripts of the packages stay off here. They run in the build, without network.
+      - argv: [pnpm, install, --frozen-lockfile, --ignore-scripts, --store-dir, /work/cache/pnpm]
+        environment: &pnpm
+          PATH: /work/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          CI: "true"
+          npm_config_manage_package_manager_versions: "false"
+          npm_config_package_import_method: copy
+          npm_config_store_dir: /work/cache/pnpm
+          npm_config_dangerously_allow_all_builds: "true"
+          npm_config_nodedir: /usr/local
+          npm_config_offline: "false"
+    build:
+      - argv: [pnpm, rebuild]
+        environment: &pnpm_offline
+          PATH: /work/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          CI: "true"
+          npm_config_manage_package_manager_versions: "false"
+          npm_config_store_dir: /work/cache/pnpm
+          npm_config_dangerously_allow_all_builds: "true"
+          npm_config_nodedir: /usr/local
+          npm_config_offline: "true"
+          PUPPETEER_SKIP_DOWNLOAD: "1"
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - {argv: [npm, run, postinstall, --if-present], environment: *pnpm_offline, optional: true}
+      - {argv: [npm, run, build, --if-present], environment: *pnpm_offline}
+  - id: yarn-berry
+    when_files: [.yarnrc.yml]
+    build_hosts: [registry.npmjs.org, registry.yarnpkg.com, repo.yarnpkg.com]
+    fetch:
+      - argv: [npm, install, --global, --prefix, /work/tools, --ignore-scripts, --no-audit, --no-fund, "@yarnpkg/cli-dist@4"]
+        environment: *npm
+      - argv: [yarn, install, --no-immutable, --mode=skip-build]
+        environment: &yarn4
+          PATH: /work/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          YARN_IGNORE_PATH: "1"
+          YARN_NODE_LINKER: node-modules
+          YARN_ENABLE_GLOBAL_CACHE: "true"
+          YARN_GLOBAL_FOLDER: /work/cache/yarn
+          YARN_ENABLE_TELEMETRY: "0"
+    build:
+      - argv: [yarn, rebuild]
+        environment: &yarn4_offline
+          PATH: /work/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          YARN_IGNORE_PATH: "1"
+          YARN_NODE_LINKER: node-modules
+          YARN_ENABLE_GLOBAL_CACHE: "true"
+          YARN_GLOBAL_FOLDER: /work/cache/yarn
+          YARN_ENABLE_TELEMETRY: "0"
+          YARN_ENABLE_NETWORK: "0"
+          YARN_ENABLE_SCRIPTS: "1"
+          npm_config_nodedir: /usr/local
+          PUPPETEER_SKIP_DOWNLOAD: "1"
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - {argv: [npm, run, postinstall, --if-present], environment: *yarn4_offline, optional: true}
+      - {argv: [npm, run, build, --if-present], environment: *yarn4_offline}
+      # In a project of several parts the packages lie in the folder above. Only this part is kept, so they are brought here,
+      # and links to the other parts become copies.
+      - &bring
+        argv:
+          - sh
+          - -c
+          - |
+            here="$PWD"; above="$here"
+            while [ "$above" != /work/src ] && [ "$above" != / ]; do
+              above="$(dirname "$above")"
+              [ -d "$above/node_modules" ] || continue
+              mkdir -p node_modules && cp -R -n "$above/node_modules/." node_modules/
+            done
+            [ "$here" = /work/src ] || find node_modules -maxdepth 2 -type l ! -path '*/.bin/*' 2>/dev/null | while read -r link; do
+              name="${link#node_modules/}"; real=""
+              for base in "$here" $(d="$here"; while [ "$d" != /work/src ] && [ "$d" != / ]; do d="$(dirname "$d")"; echo "$d"; done); do
+                [ -e "$base/node_modules/$name" ] && real="$(readlink -f "$base/node_modules/$name")"
+              done
+              rm "$link"; [ -n "$real" ] && [ "$real" != "$here" ] && cp -R "$real" "$link"
+            done; true
+  - id: yarn
+    when_files: [yarn.lock]
+    build_hosts: [registry.npmjs.org, registry.yarnpkg.com]
+    fetch:
+      - argv: [npm, install, --global, --prefix, /work/tools, --ignore-scripts, --no-audit, --no-fund, yarn@1]
+        environment: *npm
+      - argv: [yarn, install, --frozen-lockfile, --ignore-scripts, --non-interactive, --no-default-rc]
+        environment: {PATH: "/work/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", YARN_CACHE_FOLDER: /work/cache/yarn}
+    build: &npm_build
+      - argv: [npm, rebuild, --no-audit, --no-fund]
+        environment: &npm_offline
+          PATH: /work/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          npm_config_cache: /work/cache/npm
+          npm_config_offline: "true"
+          npm_config_update_notifier: "false"
+          # The headers are part of the image, so packages with C code are compiled without a download.
+          npm_config_nodedir: /usr/local
+          NEXT_TELEMETRY_DISABLED: "1"
+          PUPPETEER_SKIP_DOWNLOAD: "1"
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - {argv: [npm, run, postinstall, --if-present], environment: *npm_offline, optional: true}
+      - {argv: [npm, run, build, --if-present], environment: *npm_offline}
+      - *bring
+  - id: npm
+    when_files: [package-lock.json, npm-shrinkwrap.json]
+    build_hosts: [registry.npmjs.org]
+    fetch:
+      # The scripts of the packages stay off here. They run in the build, without network.
+      - {argv: [npm, ci, --ignore-scripts, --no-audit, --no-fund], environment: *npm}
+    build: *npm_build
+  # Without a lock file the newest fitting versions are taken.
+  - id: npm-unlocked
+    when_files: []
+    build_hosts: [registry.npmjs.org]
+    fetch:
+      - {argv: [npm, install, --ignore-scripts, --no-audit, --no-fund], environment: *npm}
+    build: *npm_build
+starts:
+  - {when_file: Procfile, when_text: '^web:\s*(.+)$', argv: [sh, -c, 'PATH="/app/node_modules/.bin:$PATH"; export PATH; exec {1}']}
+  # A "start" that only opens a development server is left out: the finished pages are shown instead.
+  - {when_file: "@scripts", when_text: '^start=(?!.*(?:\bvite\b(?! preview)|react-scripts start|\bng serve|webpack(?:-dev-server| serve)|\bparcel\b|vue-cli-service serve|\bastro dev|\bnext dev|\bnuxt dev))', argv: [npm, start], environment: {HOST: 0.0.0.0}}
+  - {when_file: "nuxt.config.*", argv: [node, .output/server/index.mjs], environment: {HOST: 0.0.0.0}}
+  - {when_file: "@depends", when_text: '^next$', argv: [node, node_modules/next/dist/bin/next, start, --hostname, 0.0.0.0, --port, "{port}"]}
+  - {when_file: "@depends", when_text: '^@sveltejs/adapter-node$', argv: [node, build], environment: {HOST: 0.0.0.0}}
+  - {when_file: "@depends", when_text: '^@astrojs/node$', argv: [node, dist/server/entry.mjs], environment: {HOST: 0.0.0.0}}
+  - {when_file: "@depends", when_text: '^@nestjs/core$', argv: [node, dist/main.js]}
+  - when_file: "@scripts"
+    when_text: '^build=.*\b(?:vite|react-scripts|ng|webpack|parcel|astro|vue-cli-service|gatsby|eleventy|rspack|rsbuild)\b'
+    argv:
+      - node
+      - -e
+      - |
+        // Shows the finished pages. Unknown addresses get the first page, as single-page apps expect.
+        const fs = require("fs"), path = require("path"), http = require("http");
+        const find = (dir, deep) => !fs.existsSync(dir) ? null : fs.existsSync(path.join(dir, "index.html")) ? path.resolve(dir)
+          : deep ? fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => find(path.join(dir, e.name), deep - 1)).find(Boolean) : null;
+        const base = ["dist", "build", "out", "_site", "public"].map(d => find(d, 2)).find(Boolean);
+        if (!base) { console.error("The build made no index.html."); process.exit(1); }
+        const types = { html: "text/html; charset=utf-8", js: "text/javascript", mjs: "text/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", ico: "image/x-icon", woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", wasm: "application/wasm", txt: "text/plain; charset=utf-8", xml: "application/xml", pdf: "application/pdf", mp4: "video/mp4", mp3: "audio/mpeg", webmanifest: "application/manifest+json" };
+        http.createServer((req, res) => {
+          let name; try { name = decodeURIComponent(req.url.split("?")[0]); } catch { res.writeHead(400).end(); return; }
+          let file = path.join(base, path.normalize("/" + name));
+          const is = f => { try { return fs.statSync(f).isFile(); } catch { return false; } };
+          file = [file, path.join(file, "index.html"), file + ".html"].find(f => f.startsWith(base) && is(f)) || (path.extname(name) ? null : path.join(base, "index.html"));
+          if (!file) { res.writeHead(404, { "content-type": "text/plain" }).end("Not found"); return; }
+          res.writeHead(200, { "content-type": types[path.extname(file).slice(1).toLowerCase()] || "application/octet-stream", "x-content-type-options": "nosniff" });
+          req.method === "HEAD" ? res.end() : fs.createReadStream(file).pipe(res);
+        }).listen(Number(process.env.PORT || {port}), "0.0.0.0");
+        process.on("SIGTERM", () => process.exit(0));
+  - {when_file: Procfile, when_text: '^worker:\s*(.+)$', argv: [sh, -c, 'PATH="/app/node_modules/.bin:$PATH"; export PATH; exec {1}'], kind: background}
+  - {when_file: "@programs", when_text: '^\S+ (.+)$', argv: [node, "{1}"], kind: command}
+  - {when_file: "server.js|server.mjs|server.cjs|app.js|app.mjs|src/server.js|src/app.js|index.js|index.mjs|main.js|bot.js|src/index.js|src/index.mjs|src/main.js", argv: [node, "{file}"]}
+  - {when_file: "server.ts|app.ts|src/server.ts|src/app.ts|index.ts|main.ts|src/index.ts|src/main.ts", argv: [node, "{file}"]}
+  - {when_file: "@main", argv: [node, "{1}"], when_text: '^(.+)$'}
+notes: >-
+  Works with npm, pnpm and yarn, and uses the lock file when there is one. If the project has a "build" script it is run without
+  network, so a build that loads fonts or data from the internet fails. Install scripts of packages also run only then.

@@ -115,6 +115,7 @@ def require_tenant_context(
             "user_id": 0,
             "role": "owner",
             "synthetic": True,
+            "server_admin": True,
         }
 
     membership = get_membership(tenant_id=tenant_id, user_id=int(user["id"]))
@@ -128,6 +129,8 @@ def require_tenant_context(
         "tenant_name": str(membership.get("tenant_name") or ""),
         "tenant_slug": str(membership.get("tenant_slug") or ""),
         "synthetic": False,
+        # "role" counts in this workspace only. Stored credentials belong to the server (services/credential_access.py).
+        "server_admin": user.get("role") == "admin",
     }
 
 

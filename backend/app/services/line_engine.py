@@ -412,6 +412,9 @@ def _nested_set(value: dict[str, Any], path: tuple[str, ...], replacement: Any) 
         current[path[-1]] = replacement
 
 
+_STORED_FILE = re.compile(r"med_[A-Za-z0-9_-]{1,120}")
+
+
 def _wire_media_arguments(
     args: dict[str, Any], args_template: Any, schema: Any, *, tenant_id: str,
     project_id: str, run_id: str, stage_id: str, actor: Any, internal: bool,
@@ -430,17 +433,20 @@ def _wire_media_arguments(
         raw_template = _nested_get(args_template, path)
         if not isinstance(raw_template, str):
             continue
-        template_match = _TEMPLATE.fullmatch(raw_template)
-        if template_match is None:
-            continue
-        source_path = template_match.group(1).removesuffix("?")
-        if not (
-            source_path.startswith("run.vars.")
-            or (source_path.startswith("stages.") and ".output" in source_path)
-            or source_path == "item" or source_path.startswith("item.")
-        ):
-            continue
         value = _nested_get(result, path)
+        # The id of a stored file is enough, written in the line or given at the start.
+        if isinstance(value, str) and _STORED_FILE.fullmatch(value.strip()):
+            value = f"managed://{value.strip()}"
+        elif template_match := _TEMPLATE.fullmatch(raw_template):
+            source_path = template_match.group(1).removesuffix("?")
+            if not (
+                source_path.startswith("run.vars.")
+                or (source_path.startswith("stages.") and ".output" in source_path)
+                or source_path == "item" or source_path.startswith("item.")
+            ):
+                continue
+        elif not (isinstance(value, str) and value.startswith("managed://")):
+            continue
         if isinstance(value, str) and value.startswith("managed://"):
             value = {"media_url": value}
         refs = extract_media_refs(value)

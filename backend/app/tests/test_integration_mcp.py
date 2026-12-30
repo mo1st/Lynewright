@@ -61,7 +61,7 @@ def mcp_setup() -> tuple[IntegrationMCPAdapter, IntegrationSDKFactory, ClientAut
     connections = ConnectionProfileService(store, registry=integrations, credentials=credentials, endpoint_validator=http.validate_public_url)
     connections.create(
         "lynewright.integration.mcp-mock", connection_id="primary", name="Primary", endpoint_url="https://mcp.example.test/rpc",
-        credential_refs=["mcp.token"], configuration={"mcp": {"approved_tools": ["approved.echo"]}},
+        credential_refs=["mcp.token"], configuration={"mcp": {"approved_tools": ["approved.echo"]}}, server_admin=True,
     )
     clients = ClientAuthorizationService(store)
     yield IntegrationMCPAdapter(connections), IntegrationSDKFactory(store, authorization=authorization, connections=connections, http=http), clients, http

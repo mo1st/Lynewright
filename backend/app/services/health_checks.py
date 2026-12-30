@@ -214,6 +214,80 @@ def check_host_workers(ctx: HealthContext) -> list[Finding]:
     return found
 
 
+def check_app_computers(ctx: HealthContext) -> list[Finding]:
+    """The computers that run apps: do they answer, are they able, is there room on their disk."""
+    from app.services.apps_store import apps_enabled, capabilities_of
+
+    silent, least = ctx.limit("app_computer_silent_minutes") * 60, ctx.limit("app_computer_disk_mb")
+    with ctx.read() as db:
+        if not apps_enabled() or not has_table(db, "app_helpers"):
+            return []
+        rows = db.execute(
+            """SELECT w.id,w.name,h.seen_at,h.capabilities_json FROM app_helpers h
+               JOIN deployment_workers w ON w.id=h.helper_id AND w.tenant_id=h.tenant_id
+               WHERE h.tenant_id=? AND w.enabled=1 AND EXISTS (
+                 SELECT 1 FROM apps a WHERE a.helper_id=h.helper_id AND a.tenant_id=h.tenant_id AND a.removed_at IS NULL)""",
+            (ctx.tenant_id,)).fetchall()
+    found = []
+    for row in rows:
+        seen, name, report = float(row["seen_at"] or 0), f"Computer for apps {_short(row['name'], 40)}".strip(), capabilities_of(row)
+        disk = "" if report is None or report.disk_free_mb >= least else f"Its disk is nearly full: {_size(report.disk_free_mb * _MB)} are free."
+        if ctx.now - seen > silent:
+            found.append(Finding(
+                str(row["id"]), BAD, name, since=seen or None, summary="It has not answered" + (f" since {ctx.when(seen)}." if seen else " yet."),
+                meaning="Its apps cannot be used from here, started or stopped. Lines that use them fail",
+                action="Look whether that computer is on and connected, and whether the app helper runs on it"))
+        elif report is None or not report.ready:
+            found.append(Finding(
+                str(row["id"]), WARNING, name, "It cannot run apps safely at the moment."
+                + (f" {_short(report.problems[0], 200)}" if report is not None and report.problems else ""),
+                meaning="Nothing new is built or started there", action="Repair what it names on that computer. It checks again by itself"))
+        elif disk:
+            found.append(Finding(
+                str(row["id"]), WARNING, name, disk, meaning="New versions of apps cannot be built and running apps may fail",
+                action="Free some space on that computer or delete apps that nobody uses"))
+        else:
+            found.append(Finding(str(row["id"]), OK, name, "It answers and has room."))
+    return found
+
+
+def check_apps(ctx: HealthContext) -> list[Finding]:
+    """Apps that should run and do not, or that start again and again."""
+    from app.services.apps_store import apps_enabled, helper_rows, is_silent
+
+    waited, often = ctx.limit("app_broken_minutes") * 60, ctx.limit("app_restarts_per_hour")
+    with ctx.read() as db:
+        if not apps_enabled() or not has_table(db, "app_events"):
+            return []
+        # An app on a computer that does not answer is told once, with the computer.
+        silent = [row["id"] for row in helper_rows(db, ctx.tenant_id) if is_silent(row, ctx.now)]
+        rows = [row for row in db.execute(
+            """SELECT a.id,a.project_id,a.name,a.state,a.updated_at,a.helper_id,v.error,
+                      (SELECT COUNT(*) FROM app_events e WHERE e.app_id=a.id AND e.created_at>=?
+                       AND e.kind IN ('waiting_to_restart','unhealthy','failed')) faults
+               FROM apps a JOIN app_versions v ON v.id=a.current_version
+               WHERE a.tenant_id=? AND a.removed_at IS NULL AND a.desired='running'""", (ctx.now - 3600, ctx.tenant_id)).fetchall()
+            if row["helper_id"] not in silent]
+    found = []
+    for row in rows:
+        name, since = f"App {_short(row['name'], 60)}", float(row["updated_at"])
+        more = {"project_id": str(row["project_id"]), "refs": {"app_id": str(row["id"])}}
+        reason = f" {_short(row['error'], 200)}" if row["error"] else ""
+        if row["state"] == "failed" or (row["state"] in {"unhealthy", "waiting_to_restart"} and ctx.now - since >= waited):
+            found.append(Finding(
+                str(row["id"]), BAD, name, f"It should run, but does not since {ctx.when(since)}.{reason}", since=since,
+                meaning="Nobody can use it, and lines that need it fail",
+                action="Open the app and read its messages, or ask your assistant to repair it", **more))
+        elif int(row["faults"]) >= often:
+            found.append(Finding(
+                str(row["id"]), WARNING, name, f"It had trouble {row['faults']} times in the last hour.{reason}",
+                meaning="It starts again by itself, but work in between is lost",
+                action="Open the app and read its messages. It may need more memory", **more))
+        else:
+            found.append(Finding(str(row["id"]), OK, name, "It runs as it should.", **more))
+    return found
+
+
 # ---- Lynewright itself
 
 
@@ -777,6 +851,12 @@ for _check in (
         Threshold("deployment_stuck_minutes", 30, 5, 1440, "minutes", "Installation counts as stuck after"),)),
     HealthCheck("host_worker", "Server helper", check_host_workers, thresholds=(
         Threshold("host_worker_silent_minutes", 10, 2, 1440, "minutes", "Helper counts as silent after"),)),
+    HealthCheck("app_computer", "Computers for apps", check_app_computers, thresholds=(
+        Threshold("app_computer_silent_minutes", 10, 1, 1440, "minutes", "Computer counts as silent after"),
+        Threshold("app_computer_disk_mb", 4000, 100, 1_000_000, "MB", "Warn when less of its disk is free than"))),
+    HealthCheck("app", "Apps", check_apps, thresholds=(
+        Threshold("app_broken_minutes", 10, 1, 1440, "minutes", "App counts as broken after"),
+        Threshold("app_restarts_per_hour", 4, 2, 1000, "times", "Warn when it has trouble in an hour at least"))),
     HealthCheck("job_worker", "Job worker", check_job_worker, scope="platform"),
     HealthCheck("loops", "Background parts", check_loops, scope="platform"),
     HealthCheck("rule", "Rules", check_rules, certain=True, thresholds=(

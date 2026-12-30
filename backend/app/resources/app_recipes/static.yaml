@@ -1,0 +1,46 @@
+format: lynewright-app-recipe/1
+id: static
+name: Web pages (HTML)
+priority: 10
+detect_files: [index.html, public/index.html, site/index.html, docs/index.html, dist/index.html, www/index.html]
+build_image: docker.io/library/caddy:2.11-alpine
+run_image: docker.io/library/caddy:2.11-alpine
+environment:
+  XDG_CONFIG_HOME: /tmp
+  XDG_DATA_HOME: /tmp
+variants:
+  - id: pages
+    when_files: []
+    build:
+      # The server is copied, because the one in the image asks for a right that no app gets.
+      # Hidden files are never shown.
+      - argv:
+          - sh
+          - -c
+          - |
+            mkdir -p /work/out && cp /usr/bin/caddy /work/out/caddy && cat > /work/out/Caddyfile <<'END'
+            {
+              admin off
+              auto_https off
+              persist_config off
+            }
+            :{$PAGES_PORT} {
+              root * {$PAGES}
+              header X-Content-Type-Options nosniff
+              encode gzip
+              try_files {path} {path}.html {path}/
+              file_server {
+                hide .*
+              }
+            }
+            END
+starts:
+  - {when_file: index.html, argv: &serve [/app/.out/caddy, run, --config, /app/.out/Caddyfile, --adapter, caddyfile], environment: {PAGES_PORT: "{port}", PAGES: "/app"}}
+  - {when_file: public/index.html, argv: *serve, environment: {PAGES_PORT: "{port}", PAGES: "/app/public"}}
+  - {when_file: dist/index.html, argv: *serve, environment: {PAGES_PORT: "{port}", PAGES: "/app/dist"}}
+  - {when_file: site/index.html, argv: *serve, environment: {PAGES_PORT: "{port}", PAGES: "/app/site"}}
+  - {when_file: www/index.html, argv: *serve, environment: {PAGES_PORT: "{port}", PAGES: "/app/www"}}
+  - {when_file: docs/index.html, argv: *serve, environment: {PAGES_PORT: "{port}", PAGES: "/app/docs"}}
+limits: {memory_mb: 128, build_memory_mb: 512, build_disk_mb: 1024, build_minutes: 5}
+notes: >-
+  Finished pages without a program behind them. A small web server shows every file of the folder, except hidden ones.

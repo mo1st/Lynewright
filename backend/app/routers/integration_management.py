@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.security import require_tenant_context, require_tenant_role
 from app.services import integration_host
+from app.services.credential_access import is_server_admin
 from app.services.integration_management import IntegrationManagementService
 from app.services.integration_file import IntegrationFileService, IntegrationFileValidationError
 from app.services.integration_drafts import IntegrationDraftService
@@ -284,7 +285,7 @@ _ADMIN = require_tenant_role("admin")
 
 def _service(context: dict[str, Any]) -> IntegrationManagementService:
     return integration_host.management_service(
-        str(context["tenant_id"]), str(context.get("user_id") or "admin"),
+        str(context["tenant_id"]), str(context.get("user_id") or "admin"), server_admin=is_server_admin(context),
     )
 
 

@@ -1,0 +1,16 @@
+Usage: convert [OPTIONS] INPUT_FILE
+
+  Convert a table to another format.
+
+Options:
+  -o, --output PATH               Write the result to this file.  [required]
+  -f, --format [csv|json|xlsx]    Format of the result.  [default: csv]
+  -n, --rows INTEGER RANGE        Number of rows to read.  [default: 100;
+                                  1<=x<=5000]
+  --ratio FLOAT                   Share of rows to keep.
+  --column TEXT                   Column to keep. Can be used multiple times.
+  --size <INTEGER INTEGER>...     Width and height.
+  --header / --no-header          Write a header line.  [default: header]
+  -v, --verbose                   More messages. Repeat for more.
+  --version                       Show the version and exit.
+  --help                          Show this message and exit.

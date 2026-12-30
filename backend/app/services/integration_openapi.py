@@ -15,12 +15,22 @@ from app.services.integration_errors import normalize_external_error
 from app.services.integration_http import AuthType, IntegrationHTTPAdapter
 from app.services.integration_sdk import IntegrationSDK
 from app.services.platform_services import PlatformValidationError
+from app.services.yaml_bounds import TooLarge, load_yaml, written_size
 
 
 _METHODS = frozenset({"get", "post", "put", "patch", "delete", "head"})
 _HEADER_NAME = re.compile(r"^[A-Za-z0-9-]{1,120}$")
 _SENSITIVE_HEADER = re.compile(r"^(authorization|cookie|x-api-key)$", re.IGNORECASE)
 MAX_DOCUMENT_BYTES = 1_000_000
+# YAML can name a part once and use it often. Written out, a document may be this much larger than its text.
+MAX_WRITTEN_CHARS = 5 * MAX_DOCUMENT_BYTES
+_MAX_REFERENCE_CHARS = 2_000
+# A description can refer to itself, also several times at each level, so the shape of an answer ends somewhere: in its
+# depth, its fields and the steps that it takes, for one answer and for all answers that one reader is asked for.
+_ANSWER_DEPTH = 6
+_ANSWER_FIELDS = 200
+_ANSWER_STEPS = 2_000
+_ALL_ANSWER_STEPS = 60_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +48,8 @@ class IntegrationOpenAPIClient:
         self.document = self._document(document)
         self.http = http
         self._operations = self._operations_from_document()
+        self._answer_steps = _ALL_ANSWER_STEPS
+        self._allowed: dict[int, set[Any] | None] = {}
 
     def execute(
         self,
@@ -249,6 +261,55 @@ class IntegrationOpenAPIClient:
         if isinstance(media, dict) and isinstance(media.get("schema"), dict):
             self._validate_schema(media["schema"], value, "response")
 
+    def answer_schema(self, operation_id: str) -> dict[str, Any] | None:
+        """What a good answer looks like, without references. It is a description for people, never a rule."""
+        responses = self.operation(operation_id).value.get("responses")
+        if not isinstance(responses, dict):
+            return None
+        good = next((responses[key] for key in sorted(responses, key=str) if str(key).upper().startswith("2")), responses.get("default"))
+        try:
+            response = self._resolve(good)
+            content = response.get("content") if isinstance(response, dict) else None
+            media = content.get("application/json") if isinstance(content, dict) else None
+            steps = min(_ANSWER_STEPS, self._answer_steps)
+            left = [_ANSWER_FIELDS, steps]
+            schema = self._plain_shape(media.get("schema"), 0, left) if isinstance(media, dict) else {}
+            self._answer_steps -= steps - max(left[1], 0)
+        except PlatformValidationError:
+            return None
+        return schema or None
+
+    def _plain_shape(self, schema: Any, depth: int, left: list[int]) -> dict[str, Any]:
+        """``left`` counts the fields and the steps that this answer may still take."""
+        left[1] -= 1
+        if left[1] < 0 or depth > _ANSWER_DEPTH:
+            return {}
+        schema = self._resolve(schema)
+        if not isinstance(schema, dict):
+            return {}
+        shape: dict[str, Any] = {key: schema[key][:2_000] for key in ("type", "title", "description") if isinstance(schema.get(key), str)}
+        if isinstance(schema.get("type"), list):
+            shape["type"] = [str(item) for item in schema["type"][:20] if isinstance(item, str)]
+        properties: dict[str, Any] = {}
+        for part in (schema.get("allOf") if isinstance(schema.get("allOf"), list) else []):
+            if left[1] <= 0:
+                break
+            inherited = self._plain_shape(part, depth + 1, left)
+            properties.update(inherited.pop("properties", {}))
+            shape = {**inherited, **shape}
+        for name, value in (schema["properties"].items() if isinstance(schema.get("properties"), dict) else ()):
+            if left[0] <= 0 or left[1] <= 0:
+                break
+            left[0] -= 1
+            properties[str(name)] = self._plain_shape(value, depth + 1, left)
+        if properties:
+            shape["properties"] = properties
+            shape.setdefault("type", "object")
+        if schema.get("items") is not None:
+            shape["items"] = self._plain_shape(schema["items"], depth + 1, left)
+            shape.setdefault("type", "array")
+        return shape
+
     def _auth(self, operation: OpenAPIOperation, requested: AuthType | Literal["auto"]) -> tuple[AuthType, str]:
         if requested != "auto":
             return requested, "X-Api-Key"
@@ -289,9 +350,9 @@ class IntegrationOpenAPIClient:
                 if key not in value:
                     raise PlatformValidationError(f"OpenAPI {label} requires {key}.")
             if isinstance(properties, dict):
-                for key, nested in properties.items():
-                    if key in value:
-                        self._validate_schema(nested, value[key], f"{label}.{key}")
+                for key in properties if len(properties) <= len(value) else value:
+                    if key in properties and key in value:
+                        self._validate_schema(properties[key], value[key], f"{label}.{key}")
         elif kind == "array":
             if not isinstance(value, list):
                 raise PlatformValidationError(f"OpenAPI {label} must be an array.")
@@ -306,14 +367,24 @@ class IntegrationOpenAPIClient:
             raise PlatformValidationError(f"OpenAPI {label} must be a number.")
         elif kind == "boolean" and not isinstance(value, bool):
             raise PlatformValidationError(f"OpenAPI {label} must be a boolean.")
-        if "enum" in resolved and value not in resolved["enum"]:
+        if "enum" in resolved and not self._is_allowed(resolved["enum"], value):
             raise PlatformValidationError(f"OpenAPI {label} is not an allowed value.")
+
+    def _is_allowed(self, values: Any, value: Any) -> bool:
+        """``value in values``, but quick for a long list that many values are compared with."""
+        if id(values) not in self._allowed:
+            try:
+                self._allowed[id(values)] = set(values)
+            except TypeError:       # it holds lists or objects
+                self._allowed[id(values)] = None
+        known = self._allowed[id(values)]
+        return value in values if known is None or isinstance(value, (dict, list)) else value in known
 
     def _resolve(self, value: Any) -> Any:
         if not isinstance(value, dict) or "$ref" not in value:
             return value
         reference = value["$ref"]
-        if not isinstance(reference, str) or not reference.startswith("#/"):
+        if not isinstance(reference, str) or not reference.startswith("#/") or len(reference) > _MAX_REFERENCE_CHARS:
             raise PlatformValidationError("OpenAPI helper supports local component references only.")
         current: Any = self.document
         for part in reference[2:].split("/"):
@@ -333,13 +404,20 @@ class IntegrationOpenAPIClient:
                 raise PlatformValidationError("OpenAPI document exceeds the 1 MB size limit.")
             try:
                 parsed = json.loads(value)
-            except json.JSONDecodeError:
+            except RecursionError as exc:
+                raise PlatformValidationError("OpenAPI document is nested too deeply.") from exc
+            except ValueError:
                 try:
-                    parsed = yaml.safe_load(value)
-                except yaml.YAMLError as exc:
+                    parsed = load_yaml(value, most=MAX_WRITTEN_CHARS)
+                except TooLarge as exc:
+                    raise PlatformValidationError(f"OpenAPI document cannot be used. {exc}") from exc
+                except (yaml.YAMLError, ValueError) as exc:
                     raise PlatformValidationError("OpenAPI document is not valid JSON or YAML.") from exc
         else:
             try:
+                # Parts that are used often are counted before they are written out, because that could take all memory.
+                if written_size(value) > MAX_WRITTEN_CHARS:
+                    raise PlatformValidationError("OpenAPI document exceeds the 1 MB size limit.")
                 serialized = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             except (TypeError, ValueError, RecursionError) as exc:
                 raise PlatformValidationError("OpenAPI document is not a JSON-compatible object.") from exc

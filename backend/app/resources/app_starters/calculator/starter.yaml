@@ -1,0 +1,72 @@
+id: calculator
+name: Calculator
+about: >-
+  Visitors fill in a few fields and see a result at once: a price offer, a material need, a comparison. You write the formulas like in a
+  spreadsheet.
+kind: app
+language: python
+needs: []
+strong:
+  en: [calculator, calculate*, calculation*, formula*, quote, price offer, estimate, estimator, convert, converter]
+  ar: [حاسبة, احسب, حساب, معادلة]
+  fr: [calculateur, calculatrice, calculer, formule*, devis, simulateur]
+  es: [calculadora, calcular, fórmula*, presupuestador]
+  de: [rechner, berechne*, berechnen, formel*, kostenvoranschlag]
+words:
+  en: [price, cost, costs, how much, area, square, metre*, meter*, result, sum, percent, rate, loan, paint]
+  ar: [سعر, تكلفة, مساحة, نتيجة, كم]
+  fr: [prix, coût*, combien, surface, résultat]
+  es: [precio, coste*, cuánto, superficie, resultado]
+  de: [preis, kosten, wie viel, fläche, ergebnis]
+questions:
+  - {id: title, text: "What is the title?", type: text, limit: 120, default: "{{name}}"}
+  - {id: intro, text: "What should people read first?", type: long_text, limit: 600, example: Find out how much paint your room needs.}
+  - id: fields
+    text: What do people fill in?
+    type: table
+    required: true
+    least: 1
+    most: 30
+    columns:
+      - {id: label, text: Field, type: text, limit: 80, required: true}
+      - {id: type, text: Kind, type: choice, default: number, choices: [{id: number, text: Number}, {id: choice, text: One of several choices}, {id: yes_no, text: Yes or no}]}
+      - {id: unit, text: Unit, type: text, limit: 20}
+      - {id: default, text: Value at the start, type: text, limit: 80}
+      - {id: choices, text: "Choices with their number, separated by commas, for example: Small = 10, Large = 25", type: list, limit: 120}
+      - {id: min, text: Smallest value, type: number}
+      - {id: max, text: Largest value, type: number}
+      - {id: help, text: Short explanation, type: text, limit: 200}
+      - {id: name, text: Name in the formulas, type: text, limit: 40, more: true}
+  - id: results
+    text: What is calculated?
+    help: "Write a formula with the names of the fields, for example: Length * Width + if(Express, 20, 0). You can use + - * / ( ), if, min, max, round, floor, ceil and sqrt."
+    type: table
+    required: true
+    least: 1
+    most: 20
+    columns:
+      - {id: label, text: Result, type: text, limit: 80, required: true}
+      - {id: formula, text: Formula, type: text, limit: 500, required: true}
+      - {id: unit, text: Unit, type: text, limit: 20}
+      - {id: decimals, text: Digits after the point, type: number, whole: true, min: 0, max: 6}
+  - {id: button_text, text: Words on a button below the result, type: text, limit: 40, more: true, example: Ask for an offer}
+  - {id: button_link, text: Where this button leads, type: url, more: true}
+  - {id: note, text: A small note below, type: long_text, more: true, example: All results are estimates.}
+  - {id: calculate, text: Words on the calculate button, type: text, limit: 40, more: true, default: "@calculate"}
+  - {id: result_title, text: Heading above the result, type: text, limit: 80, more: true, default: "@result"}
+rules:
+  - {rule: named, table: fields, column: name, from: label}
+  - {rule: needs, table: fields, column: type, value: choice, other: choices, say: 'Write the choices for "{label}".'}
+  - {rule: formula, table: results, column: formula, names: fields}
+settings:
+  title: "{{title}}"
+  intro: "{{intro}}"
+  fields: "{{fields}}"
+  results: "{{results}}"
+  calculate: "{{calculate}}"
+  result_title: "{{result_title}}"
+  button_text: "{{button_text}}"
+  button_link: "{{button_link}}"
+  note: "{{note}}"
+checks:
+  - {text: The calculator opens., request: {method: GET, path: /}, expect: {status: 200, contains: "{{title}}"}}

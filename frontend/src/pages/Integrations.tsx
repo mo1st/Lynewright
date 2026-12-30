@@ -6,6 +6,7 @@ import { productionLinesApi, type ProductionOperation } from "../api/productionL
 import type { CredentialMetadata } from "../api/client";
 import type { IntegrationInstallConfirmation, IntegrationManagementConnection, IntegrationManagementSummary, IntegrationSettingsModel } from "../types";
 import { useProject } from "../context/ProjectContext";
+import { isForbidden } from "../lib/plainError";
 import { navigate, useRoute } from "../router";
 import { Badge, Button, Card, Checkbox, CopyField, Dialog, EmptyState, FormField, Input, KeyValue, PageHeader, SearchInput, Select, StatusBadge, Table, Tabs, useToast, type TableColumn } from "../components/ui";
 import AuthorizationSection from "../components/integrations/AuthorizationSection";
@@ -136,7 +137,9 @@ export default function Integrations() {
   useEffect(() => {
     let active = true;
     setLoading(true); setError("");
-    Promise.all([integrationManagementApi.list(), api.getCredentials()]).then(([response, refs]) => {
+    // Only an administrator of the server sees the names of stored credentials. The page works without them.
+    const names = api.getCredentials().catch((caught: unknown) => { if (isForbidden(caught)) return [] as CredentialMetadata[]; throw caught; });
+    Promise.all([integrationManagementApi.list(), names]).then(([response, refs]) => {
       if (!active) return;
       setItems(response.items ?? []); setCredentials(refs); setInstallPolicy(response.install_policy ?? "confirm");
     }).catch((caught) => { if (active) setError(caught instanceof Error ? caught.message : "Integrations could not be loaded."); }).finally(() => { if (active) setLoading(false); });
@@ -391,7 +394,7 @@ export default function Integrations() {
           <li>{removal.media.length} owned media file{removal.media.length === 1 ? "" : "s"}{removal.media.length ? `: ${removal.media.map((item) => item.name).join(", ")}` : ""}</li>
           <li>{removal.settings_fields?.length ? `Settings: ${removal.settings_fields.join(", ")}` : removal.settings ? "Integration settings" : "No integration settings"}</li>
         </ul></section>
-        {removal.credentials.used.length ? <section><h3>Credentials</h3><p>Credentials are kept by default because they may be shared.</p><p>Used: {removal.credentials.used.join(", ")}</p>{removal.credentials.exclusive.length ? <Checkbox label={`Also delete credentials used only by this integration: ${removal.credentials.exclusive.join(", ")}`} checked={deleteExclusiveCredentials} onChange={(event) => setDeleteExclusiveCredentials(event.target.checked)} /> : <p>No exclusive credentials can be deleted.</p>}</section> : <p>No stored credentials are used by this integration.</p>}
+        {removal.credentials.used.length ? <section><h3>Credentials</h3><p>Credentials are kept by default because they may be shared.</p><p>Used: {removal.credentials.used.join(", ")}</p>{!removal.credentials.can_delete ? <p>Only an administrator of this server can delete stored credentials.</p> : removal.credentials.exclusive.length ? <Checkbox label={`Also delete credentials used only by this integration: ${removal.credentials.exclusive.join(", ")}`} checked={deleteExclusiveCredentials} onChange={(event) => setDeleteExclusiveCredentials(event.target.checked)} /> : <p>No exclusive credentials can be deleted.</p>}</section> : <p>{removal.credentials.can_delete ? "No stored credentials are used by this integration." : "Stored credentials are kept. Only an administrator of this server can delete them."}</p>}
         {removal.runner_instruction ? <p className="muted-text">{removal.runner_instruction}</p> : null}
         {removal.listed_package ? <p className="form-error">This package is listed in LYNEWRIGHT_INTEGRATION_PACKAGES. Remove {removal.distribution} from that setting too, or it will return after the next restart.</p> : null}
         <CopyField label="Integration ID" value={removal.integration_id} />

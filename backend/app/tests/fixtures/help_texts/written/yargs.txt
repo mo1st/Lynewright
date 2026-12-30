@@ -1,0 +1,16 @@
+draw <text>
+
+Draw a code
+
+Positionals:
+  text  Text to put in  [string] [required]
+
+Options:
+      --help     Show help                                             [boolean]
+      --version  Show version number                                   [boolean]
+  -s, --size     Size in pixels                       [number] [default: 200]
+  -l, --level    How much may be damaged
+                              [string] [choices: "low", "high"] [default: "low"]
+  -o, --output   File to write                               [string] [required]
+  -i, --include  Part to include                                         [array]
+  -q, --quiet    No messages                          [boolean] [default: false]

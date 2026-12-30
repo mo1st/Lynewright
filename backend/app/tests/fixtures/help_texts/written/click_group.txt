@@ -1,0 +1,13 @@
+Usage: tool [OPTIONS] COMMAND [ARGS]...
+
+  Work with notes.
+
+Options:
+  --config PATH  Settings file.
+  --help         Show this message and exit.
+
+Commands:
+  add     Add a note.
+  export  Write all notes to a file.
+  serve   Start the web server.
+  update  Update this program.

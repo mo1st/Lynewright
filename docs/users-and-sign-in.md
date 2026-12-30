@@ -12,6 +12,16 @@ A password change signs out other browsers, but AI apps stay connected. When you
 
 An access key for an AI app can have an end date. Without one it works until it is turned off or deleted.
 
+## Credentials and workspaces
+
+People have a role on this server and a role in each workspace. Only an administrator of the server can create a workspace. Set `LYNEWRIGHT_USERS_CREATE_WORKSPACES=1` to let everyone do it.
+
+Stored credentials belong to the server. Its administrators can use each of them in every workspace. To let the people of a workspace connect one themselves, open **Settings → Credentials**, press **Who may use it** and tick the workspace. Tick only workspaces that you trust with the value: somebody who can connect a credential to their own service or app can find out what it is.
+
+Only an administrator of the server can delete stored credentials. When other people remove an integration, its credentials stay, and they see only the names that their workspace may use.
+
+Connections that exist already keep working after an update. Somebody who is not an administrator cannot add another credential to them or give them a new address. If other people set up connections on your server before version 0.2.0, look through them once.
+
 ## Limits and notices
 
 Sign-in attempts are counted for five minutes: per address, per account from one address, and per account from everywhere together. The last limit does not apply at an address the person has already signed in from, so somebody guessing elsewhere cannot lock them out.

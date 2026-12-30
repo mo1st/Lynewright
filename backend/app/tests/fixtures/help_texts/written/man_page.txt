@@ -1,0 +1,25 @@
+STAMP(1)                    General Commands Manual                   STAMP(1)
+
+NAME
+       stamp - put a date on a picture
+
+SYNOPSIS
+       stamp [-g position] [--font=NAME] [-o file] file...
+
+DESCRIPTION
+       stamp writes a date on each picture.
+
+OPTIONS
+       -g position, --gravity position
+              Where the text is placed.
+
+       --font=NAME
+              Name of the font.
+
+       -o file
+              Write the result to file.
+
+       -q     No messages.
+
+SEE ALSO
+       date(1)

@@ -46,14 +46,14 @@ if [ ! -f "$script_dir/docker-compose.yml" ] || [ ! -f "$script_dir/backend/app/
 fi
 
 compose_driver=
-if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     compose_driver=docker
 elif command -v podman >/dev/null 2>&1 && podman compose version >/dev/null 2>&1; then
     compose_driver=podman
 elif command -v podman-compose >/dev/null 2>&1; then
     compose_driver=podman-compose
 else
-    fail 'Docker Compose, Podman Compose, or podman-compose is required to stop the stack.'
+    fail 'Docker Compose, Podman Compose, or podman-compose is required to stop the stack, and it must be running.'
 fi
 
 compose() {

@@ -1,5 +1,6 @@
 # Known limits
 
+- **Apps:** they need Linux or WSL, one container each, and public source. The full list is in [Apps](../apps.md#what-does-not-work).
 - **Provider-defined reviews and actions:** custom review/action metadata comes from native service schemas; data-only integration files cannot declare it. Lines can still add a generic `gate:review`. Sources: `backend/app/services/operator_dispatch.py:119-120`, `backend/app/services/integration_operations.py:1474`, `backend/app/services/line_engine.py:401`.
 - **Declarative upgrades:** changed contents or a new version for an existing file import return HTTP 409; there is no file-definition upgrade path yet. Sources: `backend/app/services/integration_file.py:338-351`, `backend/app/routers/integration_management.py:335-337`.
 - **Swagger:** the helper refuses Swagger 2.0; convert it to OpenAPI 3.x. Source: `backend/app/services/integration_drafts.py:421-422`.

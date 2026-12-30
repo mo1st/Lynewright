@@ -1,0 +1,44 @@
+format: lynewright-app-recipe/1
+id: rust
+name: Rust
+priority: 100
+detect_files: [Cargo.toml]
+build_image: docker.io/library/rust:1.99-bookworm
+run_image: docker.io/library/buildpack-deps:bookworm-curl
+default_version: "1.99"
+versions:
+  "1.99": {build_image: "docker.io/library/rust:1.99-bookworm"}
+version_files:
+  # A newer Rust also builds older projects, so these are the lowest versions that fit.
+  rust-toolchain.toml: '>= ^\s*channel\s*=\s*"(\d+\.\d+|nightly|beta)'
+  rust-toolchain: '>= ^\s*(?:channel\s*=\s*")?(\d+\.\d+|nightly|beta)'
+  Cargo.toml: '>= ^\s*rust-version\s*=\s*"(\d+\.\d+)'
+variants:
+  # A project without packages. Nothing is downloaded, so no website is allowed.
+  - id: alone
+    when_files: ["@alone"]
+    build: &build
+      - argv: [sh, -c, 'RUSTUP_TOOLCHAIN=$(ls "$RUSTUP_HOME/toolchains" | head -n 1); export RUSTUP_TOOLCHAIN; exec cargo build --release --offline --bins']
+        environment: &offline {CARGO_HOME: /work/cache/cargo, CARGO_TARGET_DIR: /work/cache/target, CARGO_NET_OFFLINE: "true", CARGO_INCREMENTAL: "0"}
+      - argv: [sh, -c, 'mkdir -p /work/out/bin && find /work/cache/target/release -maxdepth 1 -type f -perm -u+x ! -name "*.so" -exec cp {} /work/out/bin/ ";"']
+  - id: locked
+    when_files: [Cargo.lock]
+    build_hosts: &hosts [index.crates.io, static.crates.io]
+    fetch:
+      # The version that is in the image is used, so a toolchain file cannot start another download.
+      - argv: [sh, -c, 'RUSTUP_TOOLCHAIN=$(ls "$RUSTUP_HOME/toolchains" | head -n 1); export RUSTUP_TOOLCHAIN; exec cargo fetch --locked']
+        environment: {CARGO_HOME: /work/cache/cargo}
+    build: *build
+  - id: unlocked
+    when_files: []
+    build_hosts: *hosts
+    fetch:
+      - argv: [sh, -c, 'RUSTUP_TOOLCHAIN=$(ls "$RUSTUP_HOME/toolchains" | head -n 1); export RUSTUP_TOOLCHAIN; exec cargo fetch']
+        environment: {CARGO_HOME: /work/cache/cargo}
+    build: *build
+starts:
+  - {when_file: "@programs", when_text: '^(\S+) ', argv: ["/app/.out/bin/{1}"], kind: command, environment: {ROCKET_ADDRESS: 0.0.0.0, ROCKET_PORT: "{port}"}}
+limits: {build_memory_mb: 3072, build_disk_mb: 8192, build_minutes: 40}
+notes: >-
+  Every program of the project is built in release mode, which can take several minutes. Projects that need the nightly version
+  of Rust are not supported; use their container file.

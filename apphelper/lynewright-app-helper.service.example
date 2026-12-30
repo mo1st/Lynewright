@@ -1,0 +1,25 @@
+# Example. `python3 -m apphelper setup` writes this file with the right paths to
+# ~/.config/systemd/user/lynewright-app-helper.service
+[Unit]
+Description=Lynewright app helper
+Documentation=https://github.com/mo1st/Lynewright
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/.local/share/lynewright/lynewright-app-helper/program
+Environment=PYTHONPATH=%h/.local/share/lynewright/lynewright-app-helper/program PYTHONDONTWRITEBYTECODE=1
+ExecStart=%h/.local/share/lynewright/lynewright-app-helper/venv/bin/python -m apphelper run --settings %h/.config/lynewright/lynewright-app-helper.env
+SyslogIdentifier=lynewright-app-helper
+Restart=always
+RestartSec=5
+UMask=0077
+# Only the helper itself is stopped. The apps are containers of their own and go on.
+KillMode=process
+TimeoutStopSec=30
+# For the helper alone, against a fault or an attack. Apps and builds have limits of their own.
+MemoryMax=2048M
+MemorySwapMax=0
+OOMPolicy=continue
+
+[Install]
+WantedBy=default.target

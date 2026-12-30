@@ -5,6 +5,7 @@ import hashlib
 import json
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -376,3 +377,36 @@ def test_admin_import_and_export_routes_accept_yaml_json_and_multipart(monkeypat
         )
         assert denied.status_code == 403
     db.close()
+
+
+def test_a_small_file_that_stands_for_millions_of_parts_is_refused_quickly() -> None:
+    import time
+
+    from app.services.platform_services import PlatformValidationError
+
+    bomb = "a0: &a0 [x,x,x,x,x,x,x,x,x]\n" + "".join(f"a{level}: &a{level} [{','.join([f'*a{level - 1}'] * 9)}]\n" for level in range(1, 9))
+    started = time.monotonic()
+    for text, words in ((bomb, "repeats"), ("a: &a [*a]\n", "contains itself"), ("a: " + "[" * 5000, "nested")):
+        with pytest.raises(PlatformValidationError, match=words):
+            IntegrationFileService.parse(text)
+    assert time.monotonic() - started < 3
+
+
+def test_every_file_of_the_catalogue_and_the_templates_still_loads() -> None:
+    root = Path(__file__).resolve().parents[3]
+    files = [path for folder in ("catalogue", "templates") for path in (root / folder).rglob("*") if path.suffix in {".yaml", ".yml", ".json"}]
+    assert len(files) > 20
+    for path in files:
+        assert IntegrationFileService.parse(path.read_bytes()) == yaml.safe_load(path.read_text(encoding="utf-8-sig")), path
+
+
+def test_a_file_full_of_faults_names_only_the_first_of_them() -> None:
+    from types import SimpleNamespace
+
+    from app.services.integration_file import MOST_ERRORS
+
+    service = IntegrationFileService(SimpleNamespace(integrations=SimpleNamespace()))
+    for text in ("operations:\n" + "- 1\n" * 200_000, "metadata:\n" + "".join(f"  token_{number}: x\n" for number in range(40_000))):
+        value, started = service.parse(text), time.monotonic()
+        assert 0 < len(service.validate(value)) <= 2 * MOST_ERRORS + 20
+        assert time.monotonic() - started < 5

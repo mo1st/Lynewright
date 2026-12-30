@@ -15,7 +15,7 @@ from typing import Any
 from app.services.integration_connections import ConnectionProfileService
 from app.services.integration_sdk import IntegrationSDK
 from app.services.mcp_client import MCPError, MCP_PROTOCOL_VERSION, _decode_tool_result, _parse_response, _tool_error_message
-from app.services.platform_services import PlatformOperationError, PlatformValidationError
+from app.services.platform_services import PlatformOperationError, PlatformServiceError, PlatformValidationError
 
 
 _TOOL_NAME_RE = re.compile(r"^[A-Za-z0-9_.:/-]{1,200}$")
@@ -108,6 +108,8 @@ class _MCPSession:
                 **({"internal_endpoint_ref": internal_endpoint_ref} if internal_endpoint_ref else {}),
                 )
         except Exception as exc:
+            if self.connection.get("origin_kind") == "app" and isinstance(exc, PlatformServiceError):
+                raise          # These texts are written for people, for example that the app is stopped.
             raise PlatformOperationError("External MCP request failed.") from exc
         status_code = int(response["status_code"])
         if 300 <= status_code < 400:
@@ -299,6 +301,8 @@ class IntegrationMCPAdapter:
                 raise PlatformValidationError("Private source credential injection is not supported by this runtime lane.")
             SourceRuntimes(self.connections.store, tenant_id=sdk.tenant_id).require_connection(
                 str(connection["endpoint_url"]).removeprefix("managed-source://"), project_id=sdk.project_id, integration_id=sdk.integration_id)
+        elif connection.get("origin_kind") == "app":
+            sdk.http.authorize_network()
         elif str(connection.get("origin_kind") or "public") == "internal_endpoint":
             if not str(connection.get("internal_endpoint_ref") or "").strip():
                 raise PlatformValidationError("Internal MCP connections must name a configured endpoint reference.")

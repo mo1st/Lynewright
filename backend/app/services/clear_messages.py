@@ -279,6 +279,11 @@ _ASKS: dict[str, tuple[str, ...]] = {
                                 "It starts in its own container with the limits below. Lines cannot use it yet."),
     "source_runtimes.verify_candidate": ("Test the new version of this software?",
                                          "Only the read-only calls below are made. The current version stays in use."),
+    "apps.approve": ("Build and start this app?",
+                     "It is built, tested and started in its own closed container. Lines cannot use it yet."),
+    "apps.delete": ("Delete this app?", "It is stopped and removed for good.", "The app stays as it is."),
+    "apps.call": ("Send this request to an app?", "It is sent once, exactly as shown. What it does is up to the app.", "Nothing is sent."),
+    "ideas.accept": ("Build this idea?", "What is listed below is built, tested and started."),
 }
 
 
@@ -549,6 +554,47 @@ class _Approval:
         return [*([f"Title: {title}"] if title else []), f"Content: {short(content)} / {short(self.subject['variant_id'])}",
                 f"Where: {self._accounts([self.subject['account_key']])}",
                 f"State now: {words(self.subject['state'])}"]
+
+    def apps_approve(self) -> list[str]:
+        from app.services.app_tools import approve_lines
+        from app.services.apps import Apps
+
+        # Only words are made here. Who may approve was checked before this question was asked and is checked again after the answer.
+        found = Apps(self.store, tenant_id=self.tenant_id, server_admin=True).approval(
+            self.subject["app_id"], project_id=self.project_id, version_id=self.subject["version_id"],
+            plan_hash=self.subject["plan_sha256"], source_hash=self.subject["source_sha256"])
+        if found["subject"] != self.subject:
+            raise ValueError("The app changed.")
+        if found["number"] > 1:
+            self.question = "Build and start this new version of the app?"
+        return approve_lines(found)
+
+    def apps_delete(self) -> list[str]:
+        from app.services.app_tools import delete_lines
+        from app.services.apps import Apps
+
+        app = Apps(self.store, tenant_id=self.tenant_id).get(self.subject["app_id"], project_id=self.project_id)
+        if app["name"] != self.subject["name"]:
+            raise ValueError("The app changed.")
+        return delete_lines(app, self.subject["remove_data"])
+
+    def apps_call(self) -> list[str]:
+        from app.services.app_tools import _call_subject, call_lines
+        from app.services.apps import Apps
+
+        subject, app = _call_subject(Apps(self.store, tenant_id=self.tenant_id), self.subject["app_id"], self.project_id, self.arguments)
+        if subject != self.subject:
+            raise ValueError("The app changed.")
+        return call_lines(app, self.subject, self.arguments)
+
+    def ideas_accept(self) -> list[str]:
+        from app.services import ideas
+
+        subject, lines = ideas.approval_request(
+            self.store, tenant_id=self.tenant_id, project_id=self.project_id, idea_id=str(self.arguments.get("idea_id") or ""))
+        if subject != self.subject:
+            raise ValueError("The idea changed.")
+        return lines
 
     def social_accounts_disconnect(self) -> list[str]:
         return [f"Account: {self._accounts([self.subject['account_key']])}"]

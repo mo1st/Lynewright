@@ -121,7 +121,7 @@ describe("Production control center", () => {
 
   it("lets a new line get its whole id and creates it", async () => {
     await mount("/lines?line_id=new&edit=1");
-    const field = (label: string) => [...host.querySelectorAll("label")].find((item) => item.textContent?.startsWith(label))?.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea") as HTMLInputElement;
+    const field = (label: string) => document.getElementById([...host.querySelectorAll("label")].find((item) => item.textContent?.startsWith(label))?.htmlFor ?? "") as HTMLInputElement;
     const type = (element: HTMLInputElement, value: string) => act(() => {
       Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), "value")?.set?.call(element, value);
       element.dispatchEvent(new Event("input", { bubbles: true }));

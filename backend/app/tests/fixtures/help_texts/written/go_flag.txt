@@ -1,0 +1,14 @@
+Usage of thumb:
+  -format string
+    	picture format (default "png")
+  -height int
+    	height in pixels
+  -in string
+    	input file
+  -out string
+    	output file (default "thumb.png")
+  -quality float
+    	quality from 0 to 1 (default 0.8)
+  -v	print more
+  -wait duration
+    	time to wait (default 1s)

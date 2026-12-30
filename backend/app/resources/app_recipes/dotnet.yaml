@@ -1,0 +1,65 @@
+format: lynewright-app-recipe/1
+id: dotnet
+name: .NET (C#, F#, Visual Basic)
+priority: 100
+detect_files: ["*.csproj", "*.fsproj", "*.vbproj"]
+build_image: mcr.microsoft.com/dotnet/sdk:10.0
+run_image: mcr.microsoft.com/dotnet/aspnet:10.0
+default_version: "10.0"
+versions:
+  "8.0": {build_image: "mcr.microsoft.com/dotnet/sdk:8.0", run_image: "mcr.microsoft.com/dotnet/aspnet:8.0"}
+  "9.0": {build_image: "mcr.microsoft.com/dotnet/sdk:9.0", run_image: "mcr.microsoft.com/dotnet/aspnet:9.0"}
+  "10.0": {build_image: "mcr.microsoft.com/dotnet/sdk:10.0", run_image: "mcr.microsoft.com/dotnet/aspnet:10.0"}
+  "11.0": {build_image: "mcr.microsoft.com/dotnet/sdk:11.0", run_image: "mcr.microsoft.com/dotnet/aspnet:11.0"}
+version_files:
+  "*.csproj": '<TargetFrameworks?>[^<]*\bnet(\d+\.\d+)'
+  "*.fsproj": '<TargetFrameworks?>[^<]*\bnet(\d+\.\d+)'
+  "*.vbproj": '<TargetFrameworks?>[^<]*\bnet(\d+\.\d+)'
+  Directory.Build.props: '<TargetFrameworks?>[^<]*\bnet(\d+\.\d+)'
+  global.json: '"version"\s*:\s*"(\d+\.\d+)'
+environment:
+  ASPNETCORE_HTTP_PORTS: "{port}"
+  ASPNETCORE_CONTENTROOT: /app/.out
+  DOTNET_CONTENTROOT: /app/.out
+variants:
+  # A project without packages. Nothing is downloaded, so no website is allowed.
+  - id: alone
+    when_files: ["@alone"]
+    build:
+      # A global.json may ask for one exact build tool. The one in the image is used instead.
+      - &newest_tool
+        argv:
+          - sh
+          - -c
+          - |
+            d="$PWD"
+            while [ "$d" != /work ] && [ "$d" != / ]; do
+              f="$d/global.json"
+              if [ -f "$f" ]; then
+                if grep -q '"rollForward"' "$f"; then sed -i 's/"rollForward"[^,}]*/"rollForward": "latestMajor"/' "$f"
+                else sed -i 's/"sdk"[[:space:]]*:[[:space:]]*{/"sdk": { "rollForward": "latestMajor",/' "$f"; fi
+              fi
+              d="$(dirname "$d")"
+            done
+      # Without packages this only writes down the parts of the project. It needs no network.
+      - argv: [dotnet, restore, --disable-build-servers, "-maxcpucount:1", "-p:NuGetAudit=false"]
+        environment: &dotnet {NUGET_PACKAGES: /work/cache/nuget, DOTNET_CLI_HOME: /work/home, DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_NOLOGO: "1", DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1", NUGET_XMLDOC_MODE: skip, NUGET_CERT_REVOCATION_MODE: offline}
+      - &publish
+        argv: [dotnet, publish, --configuration, Release, --no-restore, --output, /work/out, --disable-build-servers, "-maxcpucount:1", "-p:UseAppHost=false", "-p:NuGetAudit=false"]
+        environment: *dotnet
+  - id: dotnet
+    when_files: []
+    build_hosts: [api.nuget.org]
+    fetch:
+      - *newest_tool
+      - argv: [dotnet, restore, --disable-build-servers, "-maxcpucount:1"]
+        environment: *dotnet
+    build:
+      - *publish
+starts:
+  - {when_file: "@programs", when_text: '^(\S+) ', argv: [dotnet, "/app/.out/{1}.dll"], kind: command}
+limits: {build_memory_mb: 2048}
+notes: >-
+  The project is published in release mode. Packages come from nuget.org. Projects that build a Windows program do not run here.
+  To know the packages, the project file has to be read, and it can contain build steps. This runs with the package server as its only
+  network and without any secret.

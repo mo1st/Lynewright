@@ -1,0 +1,212 @@
+format: lynewright-app-recipe/1
+id: python
+name: Python
+priority: 100
+detect_files: [requirements.txt, requirements.in, requirements/*.txt, pyproject.toml, setup.py, setup.cfg, Pipfile, manage.py, main.py, app.py]
+build_image: docker.io/library/python:3.13-slim-bookworm
+run_image: docker.io/library/python:3.13-slim-bookworm
+default_version: "3.13"
+versions:
+  "3.10": {build_image: "docker.io/library/python:3.10-slim-bookworm", run_image: "docker.io/library/python:3.10-slim-bookworm"}
+  "3.11": {build_image: "docker.io/library/python:3.11-slim-bookworm", run_image: "docker.io/library/python:3.11-slim-bookworm"}
+  "3.12": {build_image: "docker.io/library/python:3.12-slim-bookworm", run_image: "docker.io/library/python:3.12-slim-bookworm"}
+  "3.13": {build_image: "docker.io/library/python:3.13-slim-bookworm", run_image: "docker.io/library/python:3.13-slim-bookworm"}
+  "3.14": {build_image: "docker.io/library/python:3.14-slim-bookworm", run_image: "docker.io/library/python:3.14-slim-bookworm"}
+  "3.15": {build_image: "docker.io/library/python:3.15-slim-bookworm", run_image: "docker.io/library/python:3.15-slim-bookworm"}
+version_files:
+  .python-version: '^\s*(?:python-|cpython-)?(\d+\.\d+)'
+  runtime.txt: '^python-(\d+\.\d+)'
+  pyproject.toml: '^\s*(?:requires-python|python)\s*=\s*["'']([^"'']+)["'']'
+  setup.cfg: '^\s*python_requires\s*=\s*(.+)$'
+  setup.py: 'python_requires\s*=\s*["'']([^"'']+)["'']'
+  Pipfile: '^\s*python_version\s*=\s*["'']([^"'']+)["'']'
+# PYTHONUSERBASE is where the build step puts the packages. Python finds them there by itself.
+environment:
+  PYTHONUSERBASE: "/app/.lw/py"
+  PYTHONPATH: "/app:/app/src"
+  PYTHONUNBUFFERED: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+variants:
+  # A project without packages. Nothing is downloaded, so no website is allowed.
+  - id: alone
+    when_files: ["@alone"]
+  - id: uv
+    when_files: [uv.lock]
+    build_hosts: &hosts [pypi.org, files.pythonhosted.org]
+    fetch:
+      - argv: [python, -m, pip, install, --target, /work/tools, --only-binary, ":all:", "uv>=0.9,<1"]
+        environment: &pip
+          PIP_CACHE_DIR: /work/cache/pip
+          PIP_DISABLE_PIP_VERSION_CHECK: "1"
+          PIP_NO_INPUT: "1"
+          PIP_ROOT_USER_ACTION: ignore
+      # Only turns the lock file into a list. Nothing of the project is started.
+      - argv: [python, -m, uv, export, --frozen, --no-dev, --no-emit-workspace, --no-emit-local, --output-file, /work/deps/run.txt]
+        environment: {PYTHONPATH: /work/tools, UV_CACHE_DIR: /work/cache/uv, UV_PYTHON_DOWNLOADS: never, UV_NO_CONFIG: "0"}
+      - &download
+        argv:
+          - python
+          - -c
+          - |
+            # Downloads the packages. Ready-made ones are taken first; they start no code.
+            import pathlib, re, subprocess, sys, tarfile, tomllib
+            deps = pathlib.Path("/work/deps"); mine = pathlib.Path("pyproject.toml")
+            project = tomllib.loads(mine.read_text("utf-8")) if mine.is_file() else {}
+            tools = project.get("build-system", {}).get("requires", []) + ["setuptools>=61", "wheel"]
+            (deps / "build.txt").write_text("\n".join(tools), "utf-8")
+            # A web program of this kind needs a server to run. One is added when the project names none.
+            names = {re.split(r"[^a-z0-9._-]", line.lower())[0] for line in (deps / "run.txt").read_text("utf-8").splitlines()}
+            alone = names & {"fastapi", "starlette", "litestar"} and not names & {"uvicorn", "hypercorn", "granian", "daphne"}
+            (deps / "extra.txt").write_text("uvicorn" if alone else "", "utf-8")
+            def get(*words):
+                pip = [sys.executable, "-m", "pip", "download", "--dest", str(deps)]
+                if subprocess.run([*pip, "--only-binary", ":all:", *words]).returncode == 0: return
+                print("Some packages exist only as source. Taking that too.", flush=True)
+                if subprocess.run([*pip, "--prefer-binary", *words]).returncode: sys.exit(1)
+            for name in ("run.txt", "build.txt", "extra.txt"):
+                if (deps / name).read_text("utf-8").strip(): get("-r", str(deps / name))
+            done = set()
+            while todo := [path for path in deps.glob("*.tar.gz") if path not in done]:
+                for path in todo:
+                    done.add(path); needs = ["setuptools>=61", "wheel"]
+                    with tarfile.open(path) as archive:
+                        for member in archive:
+                            if member.isfile() and member.name.count("/") == 1 and member.name.endswith("/pyproject.toml"):
+                                needs = tomllib.loads(archive.extractfile(member).read().decode()).get("build-system", {}).get("requires", needs)
+                    if needs: get(*needs)
+        environment: *pip
+    build: &build
+      - argv:
+          - python
+          - -c
+          - |
+            # Installs what was downloaded, and then the project itself when it is a package.
+            import os, pathlib, subprocess, sys, tomllib
+            deps = pathlib.Path("/work/deps"); here = pathlib.Path(".")
+            os.environ["PYTHONUSERBASE"] = str(pathlib.Path(".lw/py").resolve())
+            pip = [sys.executable, "-m", "pip", "install", "--user", "--no-index", "--find-links", str(deps)]
+            for name in ("run.txt", "extra.txt"):
+                if (deps / name).read_text("utf-8").strip() and subprocess.run([*pip, "-r", str(deps / name)]).returncode: sys.exit(1)
+            project = tomllib.loads((here / "pyproject.toml").read_text("utf-8")) if (here / "pyproject.toml").is_file() else {}
+            tools = project.get("tool", {})
+            package = "build-system" in project or (here / "setup.py").is_file()
+            if tools.get("poetry", {}).get("package-mode") is False or tools.get("uv", {}).get("package") is False: package = False
+            if package and subprocess.run([*pip, "--no-deps", "."]).returncode:
+                if not (here / "requirements.txt").is_file(): sys.exit(1)
+                print("The project is not installed as a package. It is started from its folder.")
+        # An archive has no version history, so tools that read the version from it get a plain one.
+        environment:
+          PIP_CACHE_DIR: /work/cache/pip
+          PIP_DISABLE_PIP_VERSION_CHECK: "1"
+          PIP_NO_INPUT: "1"
+          PIP_ROOT_USER_ACTION: ignore
+          SETUPTOOLS_SCM_PRETEND_VERSION: "0.0.0"
+          PDM_BUILD_SCM_VERSION: "0.0.0"
+          POETRY_DYNAMIC_VERSIONING_BYPASS: "0.0.0"
+      # Django serves its styles and pictures only after this step. It needs some key to begin; this one is never used later.
+      - argv:
+          - sh
+          - -c
+          - >-
+            if [ -f manage.py ] && grep -rqs --include="*.py" --exclude-dir=.lw STATIC_ROOT .; then
+            export PYTHONUSERBASE="$PWD/.lw/py"; exec python manage.py collectstatic --noinput; fi
+        optional: true
+        environment: {SECRET_KEY: only-for-this-build-step, DJANGO_SECRET_KEY: only-for-this-build-step}
+  - id: poetry
+    when_files: [poetry.lock]
+    build_hosts: *hosts
+    fetch:
+      - argv: [python, -m, pip, install, --target, /work/tools, --only-binary, ":all:", "poetry>=2,<3", "poetry-plugin-export>=1.9,<2"]
+        environment: *pip
+      - argv: [mkdir, -p, /work/deps]
+      - argv: [python, -m, poetry, export, --format, requirements.txt, --output, /work/deps/run.txt]
+        environment: {PYTHONPATH: /work/tools, POETRY_CACHE_DIR: /work/cache/poetry, POETRY_VIRTUALENVS_CREATE: "false", POETRY_NO_INTERACTION: "1"}
+      - *download
+    build: *build
+  # requirements.txt, Pipfile, pyproject.toml, setup.cfg or setup.py: the packages are read from whichever is there.
+  - id: pip
+    when_files: []
+    build_hosts: *hosts
+    fetch:
+      - argv:
+          - python
+          - -c
+          - |
+            # Reads which packages are wanted. It only reads files and starts nothing of the project.
+            import ast, configparser, json, pathlib, re, tomllib
+            out = pathlib.Path("/work/deps"); out.mkdir(parents=True, exist_ok=True)
+            run, seen = [], set()
+            def lines(path):
+                path = path.resolve()
+                if path in seen or not path.is_file() or pathlib.Path("/work/src") not in path.parents: return
+                seen.add(path)
+                for line in path.read_text("utf-8-sig", "replace").replace("\\\n", " ").splitlines():
+                    line = re.sub(r"(^|\s)#.*$", "", line).strip()
+                    line = re.sub(r"^(-e|--editable)[\s=]+(?=\S*://)", "", line)
+                    more = re.match(r"(-r|-c|--requirement|--constraint)[\s=]*(\S+)$", line)
+                    if more and "://" not in more[2]:
+                        if "r" in more[1][:3]: lines(path.parent / more[2])
+                        else: run.append(f"-c {(path.parent / more[2]).resolve()}")
+                    elif line and not re.match(r"-e\b|--editable|\.|/|file:|\S+ @ file:", line): run.append(line)
+            def loose(name, want):
+                if name.lower() == "python" or isinstance(want, list): return
+                want = want if isinstance(want, dict) else {"version": want}
+                if want.get("optional") or want.get("path"): return
+                extras = f"[{','.join(want['extras'])}]" if want.get("extras") else ""
+                if want.get("git"):
+                    ref = want.get("rev") or want.get("tag") or want.get("branch") or want.get("ref")
+                    return run.append(f"{name}{extras} @ git+{want['git']}{'@' + ref if ref else ''}")
+                parts = []
+                for part in str(want.get("version", "*")).split(","):
+                    part = part.strip(); sign = part[:1]; number = part[1:].strip().split(".")
+                    if part in ("", "*"): continue
+                    if sign == "^":
+                        at = next((i for i, n in enumerate(number) if n != "0"), len(number) - 1)
+                        parts.append(f">={'.'.join(number)},<{'.'.join(number[:at] + [str(int(number[at]) + 1)])}")
+                    elif sign == "~" and part[1:2] != "=": parts.append(f"~={'.'.join((number + ['0'])[:3] if len(number) < 3 else number)}")
+                    else: parts.append(part if sign in "<>=!~" else f"=={part}")
+                mark = want.get("markers")
+                run.append(f"{name}{extras}{','.join(parts)}" + (f" ; {mark}" if mark else ""))
+            toml = lambda name: tomllib.loads(pathlib.Path(name).read_text("utf-8")) if pathlib.Path(name).is_file() else {}
+            project = toml("pyproject.toml")
+            for name in ("requirements.txt", "requirements/production.txt", "requirements/prod.txt", "requirements/base.txt", "requirements.in"):
+                if pathlib.Path(name).is_file(): lines(pathlib.Path(name)); break
+            if pathlib.Path("Pipfile.lock").is_file():
+                for name, want in json.loads(pathlib.Path("Pipfile.lock").read_text("utf-8"))["default"].items(): loose(name, want)
+            else:
+                for name, want in toml("Pipfile").get("packages", {}).items(): loose(name, want)
+            if not run:
+                run += project.get("project", {}).get("dependencies", [])
+                for name, want in project.get("tool", {}).get("poetry", {}).get("dependencies", {}).items(): loose(name, want)
+                named = project.get("tool", {}).get("setuptools", {}).get("dynamic", {}).get("dependencies", {}).get("file", [])
+                for name in [named] if isinstance(named, str) else named: lines(pathlib.Path(name))
+                old = configparser.ConfigParser(interpolation=None); old.read("setup.cfg", "utf-8")
+                run += [line for line in old.get("options", "install_requires", fallback="").splitlines() if line.strip()]
+                if pathlib.Path("setup.py").is_file():
+                    for node in ast.walk(ast.parse(pathlib.Path("setup.py").read_text("utf-8"))):
+                        if isinstance(node, ast.keyword) and node.arg == "install_requires":
+                            try: run += ast.literal_eval(node.value)
+                            except ValueError: print("setup.py works out its packages while it runs. Add a requirements.txt.")
+            (out / "run.txt").write_text("\n".join(run) + "\n", "utf-8")
+      - *download
+    build: *build
+starts:
+  - {when_file: Procfile, when_text: '^web:\s*(.+)$', argv: [sh, -c, 'PATH="/app/.lw/py/bin:$PATH"; export PATH; exec {1}']}
+  - {when_file: "**/wsgi.py", when_text: 'uses:gunicorn ^application\s*=', argv: [python, -m, gunicorn, --bind, "0.0.0.0:{port}", --worker-tmp-dir, /tmp, "{module}:application"]}
+  - {when_file: manage.py, argv: [python, manage.py, runserver, --noreload, "0.0.0.0:{port}"]}
+  - {when_file: "**/*.py", when_text: '^(\w+)\s*(?::[^=\n]+)?=\s*(?:\w+\.)?(?:FastAPI|Starlette|Litestar|Quart)\(', argv: [python, -m, uvicorn, "{module}:{1}", --host, 0.0.0.0, --port, "{port}"]}
+  - {when_file: "**/*.py", when_text: 'uses:fastapi ^def (create_app|make_app|get_app|build_app)\(', argv: [python, -m, uvicorn, --factory, "{module}:{1}", --host, 0.0.0.0, --port, "{port}"]}
+  - {when_file: "**/*.py", when_text: 'uses:gunicorn ^(\w+)\s*(?::[^=\n]+)?=\s*(?:flask\.)?Flask\(', argv: [python, -m, gunicorn, --bind, "0.0.0.0:{port}", --worker-tmp-dir, /tmp, "{module}:{1}"]}
+  - {when_file: "**/*.py", when_text: '^(\w+)\s*(?::[^=\n]+)?=\s*(?:flask\.)?Flask\(', argv: [python, -m, flask, --app, "{module}:{1}", run, --host, 0.0.0.0, --port, "{port}"]}
+  - {when_file: "**/*.py", when_text: 'uses:flask ^def (create_app|make_app)\(', argv: [python, -m, flask, --app, "{module}:{1}", run, --host, 0.0.0.0, --port, "{port}"]}
+  - {when_file: "**/*.py", when_text: '^import streamlit', argv: [python, -m, streamlit, run, "{file}", --server.port, "{port}", --server.address, 0.0.0.0, --server.headless, "true"]}
+  - {when_file: "**/*.py", when_text: '^import gradio', argv: [python, "{file}"], environment: {GRADIO_SERVER_NAME: 0.0.0.0, GRADIO_SERVER_PORT: "{port}"}}
+  - {when_file: Procfile, when_text: '^worker:\s*(.+)$', argv: [sh, -c, 'PATH="/app/.lw/py/bin:$PATH"; export PATH; exec {1}'], kind: background}
+  - {when_file: "@programs", when_text: '^(\S+) ', argv: [python, "/app/.lw/py/bin/{1}"], kind: command}
+  - {when_file: "main.py|app.py|server.py|run.py|bot.py|worker.py|src/main.py|src/app.py", argv: [python, "{file}"]}
+  - {when_file: "*/__main__.py|src/*/__main__.py", argv: [python, -m, "{module}"], kind: command}
+  - {when_file: "*.py", when_text: '^if __name__\s*==\s*["'']__main__["'']', argv: [python, "{file}"], kind: command}
+notes: >-
+  Packages come from requirements.txt, uv.lock, poetry.lock, Pipfile or pyproject.toml. Ready-made packages are preferred.
+  When a package exists only as source, its own preparation code runs during the download. It can then reach only the package
+  servers and has no secret. The project itself is never started during the download.

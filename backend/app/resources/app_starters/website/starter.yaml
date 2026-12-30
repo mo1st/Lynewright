@@ -1,0 +1,56 @@
+id: website
+name: Website
+about: >-
+  A website with a front page and as many more pages as you like. You change its texts and pictures later in the browser, without
+  building it again.
+kind: app
+language: python
+needs: []
+strong:
+  en: [website, web site, homepage, home page, landing page, web page, portfolio, internet presence]
+  ar: [موقع إلكتروني, موقع الكتروني, موقعا, موقع, صفحة ويب]
+  fr: [site web, site internet, page d'accueil, portfolio, vitrine]
+  es: [sitio web, página web, pagina web, portafolio]
+  de: [webseite*, website, homepage, internetseite*, webauftritt]
+words:
+  en: [page, pages, site, about, present, company, business, club, restaurant, shop, opening hours, services, address, introduce, show]
+  ar: [صفحة, صفحات, شركة, مطعم, نادي, خدمات]
+  fr: [page*, site, entreprise, association, restaurant, services, horaires]
+  es: [página*, sitio, empresa, club, restaurante, servicios, horario*]
+  de: [seite*, firma, verein, restaurant, leistungen, öffnungszeiten, vorstellen]
+questions:
+  - {id: title, text: "What is the big title of the front page?", type: text, limit: 120, default: "{{name}}", example: Fresh bread every morning}
+  - {id: intro, text: "What is it about, in one or two sentences?", type: long_text, limit: 600, required: true, example: "We bake bread and cakes by hand, just around the corner."}
+  - id: parts
+    text: Which parts does it have?
+    help: An empty line starts a new paragraph. You can change all of this later on the page of the owner.
+    type: table
+    least: 1
+    most: 30
+    default:
+      - {title: {en: About us, ar: من نحن, fr: Qui sommes-nous, es: Sobre nosotros, de: Über uns}, text: {en: Write here who you are and what matters to you., ar: اكتب هنا من أنتم وما الذي يهمكم., fr: Écrivez ici qui vous êtes et ce qui compte pour vous., es: Escribe aquí quién eres y qué te importa., de: "Schreibe hier, wer ihr seid und was euch wichtig ist."}, style: text, own_page: true}
+      - {title: {en: What we offer, ar: ماذا نقدم, fr: Ce que nous proposons, es: Qué ofrecemos, de: Was wir anbieten}, text: {en: "First offer\nA short sentence about it.\n\nSecond offer\nA short sentence about it.\n\nThird offer\nA short sentence about it.", ar: "العرض الأول\nجملة قصيرة عنه.\n\nالعرض الثاني\nجملة قصيرة عنه.\n\nالعرض الثالث\nجملة قصيرة عنه.", fr: "Première offre\nUne courte phrase.\n\nDeuxième offre\nUne courte phrase.\n\nTroisième offre\nUne courte phrase.", es: "Primera oferta\nUna frase corta.\n\nSegunda oferta\nUna frase corta.\n\nTercera oferta\nUna frase corta.", de: "Erstes Angebot\nEin kurzer Satz dazu.\n\nZweites Angebot\nEin kurzer Satz dazu.\n\nDrittes Angebot\nEin kurzer Satz dazu."}, style: boxes, own_page: false}
+    columns:
+      - {id: title, text: Heading, type: text, limit: 120, required: true}
+      - {id: text, text: Text, type: long_text, limit: 20000}
+      - {id: style, text: Look, type: choice, default: text, choices: [{id: text, text: Text}, {id: boxes, text: "Boxes: each paragraph is a box, its first line is the heading"}]}
+      - {id: own_page, text: On its own page, type: yes_no, default: false}
+  - {id: address, text: Address, type: text, limit: 200, more: true, example: 12 Garden Street}
+  - {id: hours, text: Opening hours, type: text, limit: 200, more: true, example: "Monday to Saturday, 9 to 17"}
+  - {id: phone, text: Phone number, type: text, limit: 40, more: true}
+  - {id: email, text: Email address, type: text, limit: 200, more: true}
+  - {id: button_text, text: Words on the big button, type: text, limit: 40, more: true, default: "@contact"}
+  - {id: button_link, text: Where the button leads, type: url, more: true, help: "Empty: to your contact details at the bottom of the page."}
+settings:
+  title: "{{title}}"
+  intro: "{{intro}}"
+  parts: "{{parts}}"
+  address: "{{address}}"
+  hours: "{{hours}}"
+  phone: "{{phone}}"
+  email: "{{email}}"
+  button_text: "{{button_text}}"
+  button_link: "{{button_link}}"
+checks:
+  - {text: The front page opens and shows its title., request: {method: GET, path: /}, expect: {status: 200, contains: "{{title}}"}}
+  - {text: The page of the owner is closed for strangers., request: {method: GET, path: /owner}, expect: {status: [303, 401, 403]}}

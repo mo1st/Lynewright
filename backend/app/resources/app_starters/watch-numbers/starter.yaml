@@ -1,0 +1,52 @@
+id: watch-numbers
+name: Watch a public list of numbers
+about: >-
+  Lynewright reads a public data address and sends you a message when a number is above or below your limit. It needs no AI.
+kind: line
+language: line
+needs:
+  - {contract: lynewright.tools.json_feed, operation: fetch_json, text: 'The integration "JSON feed reader"', where: /integrations}
+strong:
+  en: [json feed, data feed, threshold, status page, above, below, exceeds]
+  ar: [أعلى من, أقل من]
+  fr: [dépasse, seuil]
+  es: [supera, umbral]
+  de: [schwellenwert, grenzwert, übersteigt]
+words:
+  en: [watch*, monitor*, number*, rate, earthquake*, temperature, alert*, feed, limit, tell me when]
+  ar: [راقب, رقم, حرارة]
+  fr: [surveill*, nombre, température]
+  es: [vigila*, número, temperatura]
+  de: [beobacht*, überwach*, zahl, temperatur]
+questions:
+  - {id: url, text: "What is the address of the data?", type: url, required: true, example: "https://data.example.com/readings.json", help: A public address that gives data for programs (JSON), not a normal page.}
+  - {id: list, text: "Where is the list in the data?", type: text, limit: 200, example: result.readings, help: Empty when the data is the list itself.}
+  - {id: label, text: "Which field is the name?", type: text, limit: 120, required: true, example: station}
+  - {id: number, text: "Which field is the number?", type: text, limit: 120, required: true, example: level}
+  - {id: sign, text: "When do you want a message?", type: choice, default: ">", choices: [{id: ">", text: When the number is above my limit}, {id: "<", text: When the number is below my limit}]}
+  - {id: limit, text: "What is your limit?", type: number, required: true, example: "10"}
+  - {id: hours, text: "How many hours between two looks?", type: number, whole: true, min: 1, max: 168, default: 24}
+definition:
+  stages:
+    - id: read
+      kind: operation
+      contract: lynewright.tools.json_feed
+      operation: fetch_json
+      args_template: {urls: ["{{answer:url}}"], items_path: "{{answer:list}}", fields: {name: "{{answer:label}}", number: "{{answer:number}}"}, on_error: fail}
+    - id: found
+      kind: map
+      items: "{{stages.read.output.items}}"
+      fields: {name: "{{item.name}}", number: "{{item.number}}"}
+      where: {path: number, op: "{{answer:sign}}", value: "{{answer:limit}}"}
+      limit: 20
+    - {id: any, kind: condition, when: {path: stages.found.output.items, truthy: true, action: stop}}
+    - {id: tell, kind: notify, message_template: "{{stages.found.output.items.0.name}}: {{stages.found.output.items.0.number}}"}
+rule:
+  trigger_type: schedule
+  trigger_config: {kind: interval, interval_seconds: "{{answer:hours|seconds}}"}
+  payload: {}
+first_run: false  # The schedule starts it at once by itself.
+plan:
+  - It reads {{url}} every {{hours}} hours.
+  - You get a message with the first entry that is beyond your limit of {{limit}}. When there is none, it ends quietly.
+  - It uses no AI.

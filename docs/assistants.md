@@ -75,6 +75,21 @@ ChatGPT asks for confirmation before actions that change something, depending on
 3. If the client supports only bearer-token authentication, create a client in **Settings → Assistants** and paste its one-time token into the client's secure credential field. Give the client an end date (`expires_in_days`) when it is only needed for a while.
 4. Call `lines.list`, inspect a line with `lines.get` (it names the inputs the line needs), and start it with `runs.start`. It answers at once with a `job_id` while the server does the work. Use `runs.get` to follow progress and `reviews.get` to inspect a waiting item.
 
+## Apps and ideas
+
+With the permissions for apps, an assistant can turn a sentence or a GitHub project into a running [app](apps.md):
+
+| Tools | What they do |
+|---|---|
+| `ideas.*` | start from a sentence, answer the questions, read the proposal, accept it (needs a person) |
+| `apps.*` | list apps and languages; add one from GitHub or from files; change its plan or files; build it (needs a person); start, stop, go back; read its log; send it a request (`apps.call`); use its tools; delete it (needs a person) |
+
+`apps.call` reads at once. Every request other than `GET` or `HEAD`, and every one with content, first asks a person, who sees the app, the address and the content. The yes counts once and only for exactly that request.
+
+An assistant can name a stored credential in a plan only when the person who connected it may do so: see [Credentials and workspaces](users-and-sign-in.md#credentials-and-workspaces).
+
+For example: "Make a small page where customers can book a time. Show me the plan before you build it."
+
 ## How an assistant plans a line
 
 Describe the outcome you want in ordinary language. The MCP connection provides

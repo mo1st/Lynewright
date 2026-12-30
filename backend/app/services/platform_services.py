@@ -254,6 +254,13 @@ class PlatformStore:
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS platform_credential_workspaces (
+                credential_name TEXT NOT NULL,
+                tenant_id TEXT NOT NULL,
+                allowed_by TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (credential_name, tenant_id)
+            );
             CREATE TABLE IF NOT EXISTS platform_settings (
                 key TEXT PRIMARY KEY,
                 value_json TEXT NOT NULL,
@@ -441,6 +448,8 @@ class ProjectService:
                 db.execute(f"UPDATE tenant_projects SET {', '.join(fields)}, updated_at=CURRENT_TIMESTAMP WHERE tenant_id=? AND project_id=?", (*params, self.tenant_id, project_id))
             except sqlite3.IntegrityError as exc:
                 raise PlatformConflictError("A project with that name already exists.") from exc
+        if payload.status == "archived":
+            self._stop_apps(project_id)
         return self.get(project_id)
 
     def delete(self, project_id: str, *, confirm_project_id: str) -> dict[str, Any]:
@@ -452,7 +461,13 @@ class ProjectService:
             if row is None:
                 raise PlatformNotFoundError("Project not found.")
             db.execute("UPDATE tenant_projects SET status='archived', updated_at=CURRENT_TIMESTAMP WHERE tenant_id=? AND project_id=?", (self.tenant_id, project_id))
+        self._stop_apps(project_id)
         return {"project_id": project_id, "status": "archived"}
+
+    def _stop_apps(self, project_id: str) -> None:
+        from app.services.apps import Apps
+
+        Apps(self.store, tenant_id=self.tenant_id).stop_project(project_id, actor="project archived")
 
     @staticmethod
     def _valid_id(project_id: str) -> None:
@@ -752,6 +767,9 @@ class AIService:
         return jobs.create({"type": f"ai.{task}", "payload": payload}, project_id=project_id)
 
 
+DECLARED = "integration_declaration"
+
+
 class CredentialService:
     def __init__(self, store: PlatformStore | None = None) -> None:
         self.store = store or PlatformStore()
@@ -774,8 +792,10 @@ class CredentialService:
             db.execute("INSERT INTO platform_credentials (name,kind,encrypted_secret) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET kind=excluded.kind,encrypted_secret=excluded.encrypted_secret,updated_at=CURRENT_TIMESTAMP", (payload.name, payload.kind, encrypt_secret(payload.secret)))
         return self.get_status(payload.name)
 
-    def references(self, name: str, *, limit: int = 100) -> list[dict[str, str]]:
+    def references(self, name: str, *, limit: int = 100, without: tuple[str, str] | None = None) -> list[dict[str, str]]:
         """Return bounded, non-secret consumers of a CredentialRef.
+
+        ``without`` leaves out one integration: its workspace and its exact id.
 
         The lookup deliberately inspects only reference columns and neutral
         settings JSON.  It never reads encrypted credential material and it
@@ -787,13 +807,19 @@ class CredentialService:
             return []
         found: list[dict[str, str]] = []
 
+        def is_left_out(row: sqlite3.Row, integration_id: str) -> bool:
+            # A database from before workspaces has no such column; everything in it belongs to the first one.
+            tenant_id = str(row["tenant_id"]) if "tenant_id" in row.keys() else "ten_default"
+            return without is not None and (tenant_id, integration_id) == without
+
         def add(consumer: str, label: str) -> None:
             if len(found) < limit and not any(item["consumer"] == consumer and item["label"] == label for item in found):
                 found.append({"consumer": consumer, "label": label})
 
-        def table_exists(db: sqlite3.Connection, table: str) -> bool:
+        def table_exists(db: sqlite3.Connection, table: str, column: str = "") -> bool:
+            # Databases of different age have different columns in the tables for AI.
             row = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
-            return row is not None
+            return row is not None and (not column or column in {item[1] for item in db.execute(f"PRAGMA table_info({table})")})
 
         def parse_json(raw: Any) -> Any:
             try:
@@ -803,29 +829,39 @@ class CredentialService:
 
         with self.store.connection() as db:
             if table_exists(db, "platform_integration_connections"):
-                for row in db.execute("SELECT integration_id,id,name,credential_refs_json FROM platform_integration_connections").fetchall():
+                for row in db.execute("SELECT * FROM platform_integration_connections").fetchall():
                     refs = parse_json(row["credential_refs_json"])
-                    if isinstance(refs, list) and target in {str(item) for item in refs}:
+                    if isinstance(refs, list) and target in {str(item) for item in refs} and not is_left_out(row, str(row["integration_id"])):
                         add("integration_connection", f"{row['integration_id']} / {row['name'] or row['id']}")
             if table_exists(db, "platform_extensions"):
-                for row in db.execute("SELECT id,name,configuration_json FROM platform_extensions").fetchall():
+                for row in db.execute("SELECT * FROM platform_extensions").fetchall():
+                    if is_left_out(row, str(row["id"])):
+                        continue
+                    # One that belongs to Lynewright uses what its manifest names, without a connection.
+                    manifest = parse_json(row["manifest_json"]) if "manifest_json" in row.keys() else None
+                    if target in {str(item) for item in ((manifest or {}).get("credential_refs") or [])}:
+                        add(DECLARED, f"{row['id']} / {row['name']}")
                     configuration = parse_json(row["configuration_json"])
                     if _json_contains_exact(configuration, target):
                         add("integration_configuration", f"{row['id']} / {row['name']}")
             if table_exists(db, "platform_integration_oauth_tokens"):
-                for row in db.execute("SELECT integration_id,connection_id,access_credential_ref,refresh_credential_ref FROM platform_integration_oauth_tokens").fetchall():
-                    if target in {str(row["access_credential_ref"] or ""), str(row["refresh_credential_ref"] or "")}:
+                for row in db.execute("SELECT * FROM platform_integration_oauth_tokens").fetchall():
+                    if target in {str(row["access_credential_ref"] or ""), str(row["refresh_credential_ref"] or "")} and not is_left_out(row, str(row["integration_id"])):
                         add("oauth", f"{row['integration_id']} / connection {row['connection_id']}")
+            if table_exists(db, "app_versions"):
+                for row in db.execute("SELECT a.name,v.plan_json FROM app_versions v JOIN apps a ON a.id=v.app_id WHERE a.removed_at IS NULL AND v.plan_json<>''").fetchall():
+                    if any(item.get("credential_ref") == target for item in (parse_json(row["plan_json"]) or {}).get("secrets", [])):
+                        add("app", str(row["name"]))
             if table_exists(db, "platform_mcp_servers"):
                 for row in db.execute("SELECT name FROM platform_mcp_servers WHERE credential_name=?", (target,)).fetchall():
                     add("mcp", str(row["name"]))
             if table_exists(db, "ai_provider_profiles"):
                 for row in db.execute("SELECT name FROM ai_provider_profiles WHERE credential_ref=?", (target,)).fetchall():
                     add("ai_profile", str(row["name"]))
-            if table_exists(db, "ai_task_providers"):
+            if table_exists(db, "ai_task_providers", "credential_ref"):
                 for row in db.execute("SELECT task_type FROM ai_task_providers WHERE credential_ref=?", (target,)).fetchall():
                     add("ai_task", str(row["task_type"]))
-            if table_exists(db, "ai_settings"):
+            if table_exists(db, "ai_settings", "credential_refs"):
                 row = db.execute("SELECT provider,credential_refs FROM ai_settings WHERE id=1").fetchone()
                 refs = parse_json(row["credential_refs"]) if row is not None else None
                 if isinstance(refs, dict):
@@ -848,7 +884,8 @@ class CredentialService:
     def delete(self, name: str, *, confirm_name: str) -> dict[str, Any]:
         if name != confirm_name:
             raise PlatformValidationError("Credential deletion requires confirm_name to match the target.")
-        references = self.references(name)
+        # A manifest only says that an integration would use it. That alone does not stop an administrator.
+        references = [item for item in self.references(name) if item["consumer"] != DECLARED]
         if references:
             details = ", ".join(f"{item['consumer']} / {item['label']}" for item in references[:10])
             suffix = " and more" if len(references) > 10 else ""
@@ -856,6 +893,8 @@ class CredentialService:
         with self.store.connection() as db, db:
             if db.execute("DELETE FROM platform_credentials WHERE name=?", (name,)).rowcount != 1:
                 raise PlatformNotFoundError("Credential not found.")
+            # A later credential with the same name is another one and is allowed anew.
+            db.execute("DELETE FROM platform_credential_workspaces WHERE credential_name=?", (name,))
         return {"name": name, "deleted": True}
 
     def use(self, name: str, operation: Callable[[str], _T]) -> _T:
@@ -901,6 +940,15 @@ class SettingsService:
 
 _REVISION_FILE = Path("/lynewright/REVISION")
 _USER_AGENT_SAFE = re.compile(r"[^ -~]")
+
+
+def build_revision() -> str:
+    """The exact commit this server was built from, or empty when it does not know."""
+    try:
+        revision = _REVISION_FILE.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError):
+        return ""
+    return revision if re.fullmatch(r"[0-9a-f]{40}", revision) and set(revision) != {"0"} else ""
 
 
 def outbound_user_agent() -> str:

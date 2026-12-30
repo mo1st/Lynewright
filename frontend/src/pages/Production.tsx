@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { PageState } from "../components/ui/PageState";
@@ -13,13 +12,13 @@ import {
   type ProductionRun,
   type ProductionStage,
 } from "../api/productionLinesClient";
-import { navigate } from "../router";
+import { LineEditor, NO_SAMPLES, type Draft, type Samples } from "../components/production/line-editor";
+import { confirmAction } from "../context/ConfirmContext";
+import { navigate, registerNavigationGuard } from "../router";
 
 type View = "lines" | "runs" | "review";
-type Draft = Pick<ProductionLine, "id" | "name" | "project_id" | "enabled" | "definition">;
 type RunVariable = { key: string; value: string; kind: "text" | "number" | "boolean" };
 
-const STAGE_KINDS = ["operation", "stepped_operation", "async_operation", "gate:choice", "gate:review", "condition", "notify"];
 const ACTIVE_STATUSES = new Set(["queued", "running", "waiting"]);
 
 function routeFor(view: View, values: { runId?: string; lineId?: string } = {}) {
@@ -64,6 +63,22 @@ function lineDraft(line?: ProductionLine, projectId = ""): Draft {
   };
 }
 
+/** What a run had at each step, for the choice of values in the editor. */
+async function lastRunSamples(run: ProductionRun, line?: ProductionLine): Promise<Samples> {
+  const stages: Samples["stages"] = {};
+  await Promise.all(run.stages.map(async (stage) => {
+    stages[stage.stage_id] = { output: stage.output };
+    if (line?.definition.stages.find((item) => item.id === stage.stage_id)?.kind !== "for_each") return;
+    // Without its items the step still shows its totals.
+    const answer = await Promise.resolve().then(() => productionLinesApi.stageItems(run.id, stage.stage_id)).catch(() => null);
+    if (!answer) return;
+    const succeeded = answer.items.filter((item) => ["done", "completed", "succeeded"].includes(item.status));
+    const failed = answer.items.filter((item) => item.status === "failed");
+    stages[stage.stage_id] = { output: stage.output, items: succeeded.map((item) => item.output), failed: failed.map((item) => ({ index: item.item_index, input: item.input, error: item.error })) };
+  }));
+  return { vars: asObject(run.context.vars), stages };
+}
+
 function statusTone(status: string): "neutral" | "positive" | "attention" | "critical" | "active" {
   if (["done", "completed", "enabled"].includes(status)) return "positive";
   if (["waiting", "queued", "running", "active"].includes(status)) return "active";
@@ -101,274 +116,6 @@ function latestOutputRef(run: ProductionRun): string {
   return stage?.output_ref || "";
 }
 
-function defaultStage(kind: string, index: number, operation?: ProductionOperation): ProductionStage {
-  const id = `stage-${index + 1}`;
-  if (["operation", "stepped_operation", "async_operation"].includes(kind)) {
-    return { id, kind, operation_id: operation?.operation_id || "", contract: operation?.contract || "", operation: operation?.operation || "", args_template: {} };
-  }
-  if (kind === "gate:choice") return { id, kind, options_template: [] };
-  if (kind === "gate:review") return { id, kind, items_template: [] };
-  if (kind === "condition") return { id, kind, when: { path: "run.vars.value", truthy: true, action: "skip" } };
-  if (kind === "notify") return { id, kind, message_template: "" };
-  return { id, kind };
-}
-
-function stageOperation(stage: ProductionStage, operations: ProductionOperation[]): ProductionOperation | undefined {
-  return operations.find((item) => item.operation_id === stage.operation_id)
-    || operations.find((item) => item.contract === stage.contract && item.operation === stage.operation);
-}
-
-function schemaAtPath(schema: unknown, path: string[]): Record<string, unknown> | undefined {
-  let current = asObject(schema);
-  for (const part of path) {
-    if (/^\d+$/.test(part) && current.items) current = asObject(current.items);
-    else current = asObject(asObject(current.properties)[part]);
-    if (!Object.keys(current).length) return undefined;
-  }
-  return current;
-}
-
-function sourceItemSchema(
-  template: unknown,
-  stages: ProductionStage[],
-  operations: ProductionOperation[],
-): Record<string, unknown> | undefined {
-  if (typeof template !== "string") return undefined;
-  const reference = template.match(/^\{\{\s*(stages\..+?)\s*\}\}$/)?.[1];
-  if (!reference) return undefined;
-  const source = [...stages].sort((left, right) => right.id.length - left.id.length).find((item) =>
-    reference === `stages.${item.id}.items` || reference.startsWith(`stages.${item.id}.output`),
-  );
-  if (!source) return undefined;
-
-  let schema: Record<string, unknown> | undefined;
-  if (source.kind === "for_each" && reference === `stages.${source.id}.items`) {
-    return stageOperation(source, operations)?.output_schema;
-  } else if (source.kind === "map") {
-    const outputPath = reference.slice(`stages.${source.id}.output`.length).replace(/^\./, "").split(".").filter(Boolean);
-    if (outputPath[0] !== "items") return undefined;
-    const mappedProperties: Record<string, unknown> = {};
-    const fields = asObject(source.fields);
-    const sourceSchema = sourceItemSchema(source.items, stages.filter((item) => item.id !== source.id), operations);
-    for (const [name, value] of Object.entries(fields)) {
-      if (typeof value === "string") {
-        const itemPath = value.match(/^\{\{\s*item(?:\.([\w.-]+))?\s*\}\}$/)?.[1];
-        if (itemPath) mappedProperties[name] = schemaAtPath(sourceSchema, itemPath.split("."));
-      } else {
-        const type = value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
-        mappedProperties[name] = { type };
-      }
-    }
-    const output = { type: "object", properties: { items: { type: "array", items: { type: "object", properties: mappedProperties } } } };
-    schema = schemaAtPath(output, outputPath);
-  } else {
-    schema = stageOperation(source, operations)?.output_schema;
-    const outputPath = reference.slice(`stages.${source.id}.output`.length).replace(/^\./, "").split(".").filter(Boolean);
-    schema = schemaAtPath(schema, outputPath);
-  }
-  if (schema?.type === "array") return asObject(schema.items);
-  return undefined;
-}
-
-function itemSchemaWarnings(stage: ProductionStage, stages: ProductionStage[], operations: ProductionOperation[]): string[] {
-  if (stage.kind !== "for_each") return [];
-  const itemSchema = sourceItemSchema(stage.items, stages, operations);
-  const properties = asObject(itemSchema?.properties);
-  if (!itemSchema || (!Object.keys(properties).length && itemSchema.additionalProperties !== false)) return [];
-  const operation = stageOperation(stage, operations);
-  if (!operation?.schema) return [];
-  const args = asObject(stage.input ?? stage.args_template);
-  const warnings: string[] = [];
-  for (const [argument, value] of Object.entries(args)) {
-    const template = typeof value === "string" ? value.match(/^\{\{\s*item\.([\w.-]+)\s*\}\}$/)?.[1] : undefined;
-    if (template && !schemaAtPath(itemSchema, template.split("."))) {
-      warnings.push(`Source output does not declare item field “${template}” used by input “${argument}”.`);
-    }
-  }
-  return warnings;
-}
-
-function OperationArguments({
-  operation,
-  stage,
-  onChange,
-}: {
-  operation?: ProductionOperation;
-  stage: ProductionStage;
-  onChange: (stage: ProductionStage) => void;
-}) {
-  const schema = operation?.schema;
-  const args = asObject(stage.args_template);
-  const fields = Object.entries(schema?.properties || {});
-  if (!operation) return <p className="production-muted">Choose a declared operation to configure its inputs.</p>;
-  if (!fields.length) return <p className="production-muted">This operation has no declared inputs.</p>;
-  const required = new Set(schema?.required || []);
-  const writeValue = (key: string, value: unknown, empty: boolean) => {
-    const next = { ...args };
-    if (empty) delete next[key];
-    else next[key] = value;
-    onChange({ ...stage, args_template: next });
-  };
-
-  return <div className="production-argument-grid">
-    {fields.map(([key, rawSchema]) => {
-      const field = asObject(rawSchema);
-      const value = args[key];
-      const label = `${readable(field.title) || key}${required.has(key) ? " (required)" : ""}`;
-      const type = Array.isArray(field.type) ? String(field.type[0]) : String(field.type || "string");
-      const options = Array.isArray(field.enum) ? field.enum : null;
-      if (options) return <label key={key}>{label}<select aria-label={label} value={value == null ? "" : String(value)} onChange={(event) => {
-        const selected = options.find((item) => String(item) === event.target.value);
-        writeValue(key, selected, event.target.value === "");
-      }}><option value="">Choose…</option>{options.map((item) => <option key={String(item)} value={String(item)}>{String(item)}</option>)}</select></label>;
-      if (type === "boolean") return <label className="production-check-field" key={key}><input type="checkbox" checked={Boolean(value)} onChange={(event) => writeValue(key, event.target.checked, false)} />{label}</label>;
-      if (type === "object" || type === "array") return <details className="production-advanced-field" key={key}><summary>{label} · Advanced</summary><JsonArgument label={label} value={value} placeholder={type === "array" ? "[]" : "{}"} onValue={(next) => writeValue(key, next, next === undefined)} /></details>;
-      return <label key={key}>{label}<input
-        aria-label={label}
-        type={type === "integer" || type === "number" ? "number" : "text"}
-        step={type === "integer" ? 1 : "any"}
-        value={value == null ? "" : String(value)}
-        placeholder={type === "string" ? "Value or {{run.vars.field}}" : ""}
-        onChange={(event) => {
-          const input = event.target.value;
-          if (!input.trim()) return writeValue(key, undefined, true);
-          const next = type === "integer" || type === "number" ? Number(input) : input;
-          writeValue(key, next, false);
-        }}
-      /></label>;
-    })}
-  </div>;
-}
-
-/**
- * A JSON box that keeps what is typed, also while it is not complete, and passes on every valid
- * value. It takes over a value from outside only when that is not the one it just passed on.
- */
-function JsonArgument({ label, value, placeholder, onValue }: { label: string; value: unknown; placeholder: string; onValue: (value: unknown) => void }) {
-  const [text, setText] = useState(() => value == null ? "" : JSON.stringify(value, null, 2));
-  const [invalid, setInvalid] = useState(false);
-  const passedOn = useRef(value);
-  useEffect(() => {
-    if (passedOn.current === value) return;
-    passedOn.current = value;
-    setText(value == null ? "" : JSON.stringify(value, null, 2));
-    setInvalid(false);
-  }, [value]);
-  const pass = (next: unknown) => { passedOn.current = next; setInvalid(false); onValue(next); };
-  return <><textarea aria-label={`${label} JSON`} aria-invalid={invalid || undefined} rows={4} value={text} placeholder={placeholder} onChange={(event) => {
-    setText(event.target.value);
-    if (!event.target.value.trim()) return pass(undefined);
-    let parsed: unknown;
-    try { parsed = JSON.parse(event.target.value); } catch { setInvalid(true); return; }
-    pass(parsed);
-  }} />{invalid ? <small role="status">This is not complete JSON yet. The last complete value is kept.</small> : null}</>;
-}
-
-function AdvancedDefinition({ draft, onChange }: { draft: Draft; onChange: (next: Draft) => void }) {
-  const [text, setText] = useState(() => JSON.stringify(draft.definition, null, 2));
-  const [error, setError] = useState("");
-  // What was typed here comes back as the draft. Writing it out again would move the cursor.
-  const typed = useRef(draft.definition);
-  useEffect(() => {
-    if (typed.current === draft.definition) return;
-    typed.current = draft.definition;
-    setText(JSON.stringify(draft.definition, null, 2));
-    setError("");
-  }, [draft.definition]);
-  return <details className="production-advanced-field">
-    <summary>Advanced line definition</summary>
-    <label>Definition JSON<textarea rows={12} value={text} onChange={(event) => {
-      setText(event.target.value);
-      try {
-        const parsed = JSON.parse(event.target.value);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !Array.isArray(parsed.stages)) throw new Error("Definition needs a stages array.");
-        setError("");
-        typed.current = parsed;
-        onChange({ ...draft, definition: parsed });
-      } catch (caught) {
-        setError(caught instanceof Error ? caught.message : "Enter valid definition JSON.");
-      }
-    }} /><small>Use this for fields that the schema guided builder does not expose.</small></label>
-    {error ? <p className="production-error" role="alert">{error}</p> : null}
-  </details>;
-}
-
-function LineEditor({
-  draft,
-  isNew,
-  operations,
-  busy,
-  onDraftChange,
-  onSave,
-  onClose,
-}: {
-  draft: Draft;
-  isNew: boolean;
-  operations: ProductionOperation[];
-  busy: boolean;
-  onDraftChange: (draft: Draft) => void;
-  onSave: () => void;
-  onClose: () => void;
-}) {
-  const changeStage = (index: number, update: (stage: ProductionStage) => ProductionStage) => {
-    const stages = [...draft.definition.stages];
-    stages[index] = update(stages[index]);
-    onDraftChange({ ...draft, definition: { ...draft.definition, stages } });
-  };
-  const moveStage = (index: number, offset: number) => {
-    const stages = [...draft.definition.stages];
-    const target = index + offset;
-    if (target < 0 || target >= stages.length) return;
-    [stages[index], stages[target]] = [stages[target], stages[index]];
-    onDraftChange({ ...draft, definition: { ...draft.definition, stages } });
-  };
-  const addStage = () => {
-    const kind = "operation";
-    onDraftChange({ ...draft, definition: { ...draft.definition, stages: [...draft.definition.stages, defaultStage(kind, draft.definition.stages.length, operations[0])] } });
-  };
-
-  return <section className="production-editor" aria-labelledby="production-editor-title">
-    <div className="production-section-heading"><p className="production-eyebrow">Line builder</p><Button variant="ghost" onClick={onClose}>Close</Button></div>
-    <div className="production-form-grid">
-      <label>Line id<input value={draft.id} disabled={!isNew} onChange={(event) => onDraftChange({ ...draft, id: event.target.value })} placeholder="team.process" required /></label>
-      <label>Name<input value={draft.name} onChange={(event) => onDraftChange({ ...draft, name: event.target.value })} required /></label>
-      <label className="production-check-field"><input type="checkbox" checked={draft.enabled} onChange={(event) => onDraftChange({ ...draft, enabled: event.target.checked })} />Enabled</label>
-    </div>
-    <div className="production-section-heading production-stages-heading"><div><h3>Stages</h3><p>Compose the line from declared operations and generic gates.</p></div><Button variant="secondary" onClick={addStage}>Add stage</Button></div>
-    {!draft.definition.stages.length ? <p className="production-muted">Add a stage to define what this line runs.</p> : null}
-    <div className="production-stage-editor-list">{draft.definition.stages.map((stage, index) => {
-      const selectedOperation = operations.find((item) => item.operation_id === stage.operation_id)
-        || operations.find((item) => item.contract === stage.contract && item.operation === stage.operation);
-      return <article className="production-stage-editor" key={index}>
-        <div className="production-section-heading"><h4>Stage {index + 1}</h4><div className="production-inline-actions">
-          <Button variant="ghost" aria-label={`Move stage ${index + 1} up`} disabled={index === 0} onClick={() => moveStage(index, -1)}><ChevronUp size={16} aria-hidden="true" /></Button>
-          <Button variant="ghost" aria-label={`Move stage ${index + 1} down`} disabled={index === draft.definition.stages.length - 1} onClick={() => moveStage(index, 1)}><ChevronDown size={16} aria-hidden="true" /></Button>
-          <Button variant="ghost" onClick={() => onDraftChange({ ...draft, definition: { ...draft.definition, stages: draft.definition.stages.filter((_, itemIndex) => itemIndex !== index) } })}>Remove</Button>
-        </div></div>
-        <div className="production-form-grid">
-          <label>Stage name<input value={String(stage.label ?? "")} onChange={(event) => changeStage(index, (current) => ({ ...current, label: event.target.value }))} placeholder={stage.id || `Stage ${index + 1}`} /></label>
-          <label>Stage id<input value={stage.id} onChange={(event) => changeStage(index, (current) => ({ ...current, id: event.target.value }))} required /></label>
-          <label>Stage type<select value={stage.kind} onChange={(event) => changeStage(index, () => defaultStage(event.target.value, index, operations[0]))}>{STAGE_KINDS.map((kind) => <option key={kind} value={kind}>{kind}</option>)}</select></label>
-        </div>
-        {["operation", "stepped_operation", "async_operation"].includes(stage.kind) ? <>
-          <label>Declared operation<select aria-label={`Operation for ${stage.id}`} value={selectedOperation?.operation_id || ""} onChange={(event) => {
-            const operation = operations.find((item) => item.operation_id === event.target.value);
-            changeStage(index, (current) => ({ ...current, operation_id: operation?.operation_id || "", contract: operation?.contract || "", operation: operation?.operation || "", args_template: {} }));
-          }}><option value="">Choose an operation…</option>{operations.map((item) => <option key={item.operation_id} value={item.operation_id}>{item.kind.toUpperCase()} · {item.contract} · {item.operation}</option>)}</select></label>
-          {selectedOperation ? <Badge tone="neutral">{selectedOperation.kind.toUpperCase()}</Badge> : null}
-          {selectedOperation?.description ? <p className="production-muted">{selectedOperation.description}</p> : null}
-          <OperationArguments operation={selectedOperation} stage={stage} onChange={(next) => changeStage(index, () => next)} />
-        </> : null}
-        {stage.kind === "notify" ? <label>Message<textarea rows={3} value={String(stage.message_template ?? "")} onChange={(event) => changeStage(index, (current) => ({ ...current, message_template: event.target.value }))} placeholder="Message or {{run.vars.field}}" /></label> : null}
-        {stage.kind === "condition" ? <div className="production-form-grid"><label>Context path<input value={String(asObject(stage.when).path ?? "")} onChange={(event) => changeStage(index, (current) => ({ ...current, when: { ...asObject(current.when), path: event.target.value } }))} placeholder="run.vars.ready" /></label><label>When unmatched<select value={String(asObject(stage.when).action ?? "skip")} onChange={(event) => changeStage(index, (current) => ({ ...current, when: { ...asObject(current.when), action: event.target.value } }))}><option value="skip">Skip this stage</option><option value="stop">Stop the line</option></select></label></div> : null}
-        {["gate:choice", "gate:review"].includes(stage.kind) ? <p className="production-muted">{stage.kind === "gate:choice" ? "The choice gate reads its options from the line context." : "The review gate reads its items from the line context."} Configure the template in Advanced line definition when needed.</p> : null}
-        {itemSchemaWarnings(stage, draft.definition.stages.slice(0, index), operations).map((warning) => <p className="production-muted" role="status" key={warning}><Badge tone="attention">Schema warning</Badge> {warning}</p>)}
-      </article>;
-    })}</div>
-    <AdvancedDefinition draft={draft} onChange={onDraftChange} />
-    <div className="production-inline-actions"><Button onClick={onSave} busy={busy} disabled={!draft.id.trim() || !draft.name.trim() || !draft.definition.stages.length}>Save line</Button><Button variant="secondary" onClick={onClose}>Cancel</Button></div>
-  </section>;
-}
 
 function RunCard({ run, line, stages, onOpen }: { run: ProductionRun; line?: ProductionLine; stages: ProductionStage[]; onOpen: () => void }) {
   const stage = stages.find((item) => item.id === run.current_stage);
@@ -516,6 +263,7 @@ export default function Production({ projectId, projectName = "Selected project"
   const [lines, setLines] = useState<ProductionLine[]>([]);
   const [runs, setRuns] = useState<ProductionRun[]>([]);
   const [operations, setOperations] = useState<ProductionOperation[]>([]);
+  const [toolsLoading, setToolsLoading] = useState(true);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [startingLineId, setStartingLineId] = useState("");
   const [startVars, setStartVars] = useState<RunVariable[]>([{ key: "", value: "", kind: "text" }]);
@@ -524,6 +272,9 @@ export default function Production({ projectId, projectName = "Selected project"
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [operationsError, setOperationsError] = useState("");
+  const [samples, setSamples] = useState<Samples>(NO_SAMPLES);
+  const [saveError, setSaveError] = useState("");
+  const opened = useRef("");
   const lineMap = useMemo(() => new Map(lines.map((line) => [line.id, line])), [lines]);
 
   const load = useCallback(async (showLoading = false) => {
@@ -541,6 +292,10 @@ export default function Production({ projectId, projectName = "Selected project"
       setLoading(false);
       return;
     }
+    void productionLinesApi.operations(projectId).then((response) => {
+      setOperations(response.items);
+      setOperationsError("");
+    }).catch((caught) => setOperationsError(caught instanceof Error ? caught.message : "Operation list unavailable.")).finally(() => setToolsLoading(false));
     try {
       const [lineResponse, runResponse] = await Promise.all([
         productionLinesApi.lines(projectId),
@@ -548,10 +303,6 @@ export default function Production({ projectId, projectName = "Selected project"
       ]);
       setLines(lineResponse.items);
       setRuns(runResponse.items);
-      void productionLinesApi.operations(projectId).then((response) => {
-        setOperations(response.items);
-        setOperationsError("");
-      }).catch((caught) => setOperationsError(caught instanceof Error ? caught.message : "Operation list unavailable."));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Production data could not be loaded.");
     } finally {
@@ -570,14 +321,38 @@ export default function Production({ projectId, projectName = "Selected project"
     });
     return () => { current = false; };
   }, [runs, selectedRunId]);
+  const openDraft = useCallback((next: Draft | null) => { opened.current = JSON.stringify(next); setSaveError(""); setDraft(next); }, []);
   // On its own, without the lines: when they arrive, a new line may already have been typed in.
   useEffect(() => {
-    if (!selectedLineId || selectedLineId === "new") setDraft(selectedLineId === "new" ? lineDraft(undefined, projectId) : null);
-  }, [projectId, selectedLineId]);
+    if (!selectedLineId || selectedLineId === "new") openDraft(selectedLineId === "new" ? lineDraft(undefined, projectId) : null);
+  }, [openDraft, projectId, selectedLineId]);
   useEffect(() => {
     const line = selectedLineId && selectedLineId !== "new" ? lines.find((item) => item.id === selectedLineId) : undefined;
-    if (line) setDraft(lineDraft(line, projectId));
-  }, [lines, projectId, selectedLineId]);
+    if (line) openDraft(lineDraft(line, projectId));
+  }, [openDraft, lines, projectId, selectedLineId]);
+
+  useEffect(() => {
+    if (!draft || JSON.stringify(draft) === opened.current) return;
+    const ask = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener("beforeunload", ask);
+    const release = registerNavigationGuard((request) => {
+      if (JSON.stringify(draft) === opened.current) return true;
+      void confirmAction({ title: "Leave without saving?", message: "What you changed in this line will be lost.", confirmLabel: "Leave without saving", cancelLabel: "Stay here", tone: "danger" })
+        .then((leave) => { if (leave) { opened.current = JSON.stringify(draft); request.commit(); } else request.cancel?.(); });
+      return false;
+    });
+    return () => { window.removeEventListener("beforeunload", ask); release(); };
+  }, [draft]);
+  // The values of the last run make the editor concrete: a person picks “Rain in Oslo”, not a path.
+  useEffect(() => {
+    setSamples(NO_SAMPLES);
+    const mine = runs.filter((run) => run.line_id === selectedLineId);
+    const last = mine.find((run) => run.status === "done") ?? mine[0];
+    if (!last) return;
+    let current = true;
+    void lastRunSamples(last, lines.find((line) => line.id === selectedLineId)).then((next) => { if (current) setSamples(next); });
+    return () => { current = false; };
+  }, [lines, runs, selectedLineId]);
 
   const mutate = async (operation: () => Promise<unknown>, message?: string) => {
     setBusy(true);
@@ -627,14 +402,24 @@ export default function Production({ projectId, projectName = "Selected project"
     : activeView === "runs"
       ? `${projectName} · Follow run progress, stages, and outputs.`
       : draft
-        ? `${projectName} · Configure a reusable workflow from declared operations.`
+        ? `${projectName} · Say step by step what should happen.`
         : `${projectName} · Reusable workflows assembled from declared operations and gates.`;
 
   const saveLine = async () => {
     if (!draft) return;
     const payload = { ...draft, project_id: draft.project_id || projectId };
-    const ok = await mutate(() => isNew ? productionLinesApi.createLine(payload) : productionLinesApi.updateLine(draft.id, payload));
-    if (ok) closeEditor();
+    setBusy(true);
+    setSaveError("");
+    try {
+      await (isNew ? productionLinesApi.createLine(payload) : productionLinesApi.updateLine(draft.id, payload));
+      opened.current = JSON.stringify(draft);
+      await load();
+      closeEditor();
+    } catch (caught) {
+      setSaveError(caught instanceof Error ? caught.message : "The line could not be saved.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const runAction = async (action: "retry" | "continue" | "cancel", value?: Record<string, unknown>) => {
@@ -677,8 +462,8 @@ export default function Production({ projectId, projectName = "Selected project"
       secondaryAction={activeView !== "lines" ? <Button variant="secondary" onClick={() => void load(true)}>Refresh</Button> : undefined} />
 
     {activeView === "lines" ? <section className="production-view" aria-label="Production lines">
-      {draft ? <LineEditor draft={draft} isNew={isNew} operations={operations} busy={busy} onDraftChange={setDraft} onSave={() => void saveLine()} onClose={closeEditor} /> : null}
-      {operationsError && draft ? <p className="production-error" role="status">The available operations is unavailable. Existing lines can still be reviewed.</p> : null}
+      {draft ? <LineEditor draft={draft} isNew={isNew} operations={operations} toolsLoading={toolsLoading} samples={samples} busy={busy} serverError={saveError} onDraftChange={setDraft} onSave={() => void saveLine()} onClose={closeEditor} /> : null}
+      {operationsError && draft ? <p className="production-error" role="status">The list of tools could not be loaded. The line can still be changed; reload the page to choose tools.</p> : null}
       {!draft && lines.length ? <div className="production-line-grid">{lines.map((line) => {
         const lineRuns = runs.filter((run) => run.line_id === line.id);
         const today = lineRuns.filter((run) => run.created_at >= todayStart);

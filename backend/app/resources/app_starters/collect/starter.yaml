@@ -1,0 +1,144 @@
+id: collect
+name: Form with a private list
+about: >-
+  People fill in a form: bookings, sign-ups, orders, questions or anything else. You see everything in a private list with search,
+  states and notes, and can download it as a table.
+kind: app
+language: python
+needs: []
+strong:
+  en: [book*, appointment*, reservation*, reserve, sign-up*, signup*, "sign up", registration*, register, complaint*, contact form, application form, rsvp, form, forms, enquir*, inquir*]
+  ar: [حجز, حجوزات, موعد, مواعيد, تسجيل, شكاوى, شكوى, نموذج, استمارة]
+  fr: [réserv*, rendez-vous, inscription*, formulaire*, réclamation*]
+  es: [reserv*, cita, citas, inscripci*, formulario*, reclamaci*]
+  de: [buchung*, buchen, termin*, anmeld*, formular*, beschwerde*, reservier*]
+words:
+  en: [collect, order, orders, request*, question, questions, customer*, guest*, participant*, visitor*, slot, slots, time, day, list, send, answer*, message*, table, haircut, lesson*, event*]
+  ar: [طلب, طلبات, زبائن, عملاء, ضيوف, قائمة, رسائل, وقت]
+  fr: [demande*, client*, liste, message*, commande*, participant*]
+  es: [pedido*, cliente*, lista, mensaje*, solicitud*, participante*]
+  de: [anfrage*, kunde*, kunden, liste, nachricht*, bestellung*, teilnehmer*, gäste]
+questions:
+  - {id: title, text: "What is the heading of the form?", type: text, limit: 120, default: "{{name}}"}
+  - {id: intro, text: "What should people know before they fill it in?", type: long_text, example: "Choose a day and a time. We confirm every booking."}
+  - id: fields
+    text: What do you want to ask?
+    type: table
+    least: 1
+    most: 40
+    default:
+      - {label: "@your_name", type: text, required: true}
+      - {label: "@email", type: email, required: true}
+      - {label: "@message", type: long_text, required: true}
+    columns:
+      - {id: label, text: Question, type: text, limit: 120, required: true}
+      - id: type
+        text: Kind of answer
+        type: choice
+        default: text
+        choices:
+          - {id: text, text: Short text}
+          - {id: long_text, text: Long text}
+          - {id: email, text: Email}
+          - {id: phone, text: Phone number}
+          - {id: number, text: Number}
+          - {id: date, text: Day}
+          - {id: time, text: Time}
+          - {id: choice, text: One of several choices}
+          - {id: yes_no, text: Yes or no}
+      - {id: choices, text: "The choices, separated by commas", type: list, limit: 120}
+      - {id: required, text: Must be answered, type: yes_no, default: false}
+  - {id: places, text: "How many people can choose the same time? (0 means no limit)", type: number, whole: true, min: 0, max: 100000, default: 0, more: true, help: Only used when the form asks for a day or a time.}
+  - {id: first_time, text: First time that can be chosen, type: time, more: true, example: "09:00", help: Leave both times empty to allow every time.}
+  - {id: last_time, text: Last time that can be chosen, type: time, more: true, example: "17:00"}
+  - {id: minutes, text: Minutes from one time to the next, type: number, whole: true, min: 5, max: 720, default: 30, more: true}
+  - id: closed_days
+    text: Days that cannot be chosen
+    type: choices
+    more: true
+    choices:
+      - {id: mon, text: Monday}
+      - {id: tue, text: Tuesday}
+      - {id: wed, text: Wednesday}
+      - {id: thu, text: Thursday}
+      - {id: fri, text: Friday}
+      - {id: sat, text: Saturday}
+      - {id: sun, text: Sunday}
+  - {id: states, text: "Which states can an entry have? The first one is for new entries.", type: lines, least: 1, most: 12, limit: 40, more: true, default: ["@new", "@done", "@cancelled"]}
+  - {id: free_state, text: "Which state gives a time free again?", type: text, limit: 40, more: true, default: "@cancelled"}
+  - {id: button, text: Words on the button, type: text, limit: 40, more: true, default: "@send"}
+  - {id: thanks, text: "What do people read after they sent it?", type: long_text, more: true, default: "@we_got_it"}
+  - {id: notice, text: A small note below the form, type: long_text, more: true, example: "We use your data only for this booking and delete it afterwards."}
+rules:
+  - {rule: member, question: free_state, other: states}
+  - {rule: different, table: fields, column: label}
+  - {rule: at_most, table: fields, column: type, value: date, count: 1, say: The form can ask for one day only.}
+  - {rule: at_most, table: fields, column: type, value: time, count: 1, say: The form can ask for one time only.}
+  - {rule: needs, table: fields, column: type, value: choice, other: choices, say: 'Write the choices for "{label}".'}
+settings:
+  title: "{{title}}"
+  intro: "{{intro}}"
+  fields: "{{fields}}"
+  places: "{{places}}"
+  first_time: "{{first_time}}"
+  last_time: "{{last_time}}"
+  minutes: "{{minutes}}"
+  closed_days: "{{closed_days}}"
+  states: "{{states}}"
+  free_state: "{{free_state}}"
+  button: "{{button}}"
+  thanks: "{{thanks}}"
+  notice: "{{notice}}"
+presets:
+  - id: booking
+    text: Bookings with a day and a time
+    words:
+      en: [book*, appointment*, reservation*, reserve, slot, slots, haircut, lesson*, table]
+      ar: [حجز, حجوزات, موعد, مواعيد]
+      fr: [réserv*, rendez-vous]
+      es: [reserv*, cita, citas]
+      de: [buchung*, buchen, termin*, reservier*]
+    answers:
+      intro: {en: Choose a day and a time. We confirm every booking., ar: اختر اليوم والوقت، وسنؤكد كل حجز., fr: Choisissez un jour et une heure. Nous confirmons chaque réservation., es: Elige un día y una hora. Confirmamos cada reserva., de: Wähle einen Tag und eine Uhrzeit. Wir bestätigen jede Buchung.}
+      fields:
+        - {label: "@your_name", type: text, required: true}
+        - {label: "@phone", type: phone, required: true}
+        - {label: "@day", type: date, required: true}
+        - {label: "@time", type: time, required: true}
+        - {label: "@message", type: long_text, required: false}
+      places: 1
+      first_time: "09:00"
+      last_time: "17:00"
+      states: ["@new", "@confirmed", "@done", "@cancelled"]
+  - id: sign-up
+    text: Sign-ups for an event or a course
+    words:
+      en: [sign-up*, signup*, "sign up", registration*, register, participant*, event*, rsvp]
+      ar: [تسجيل]
+      fr: [inscription*, participant*]
+      es: [inscripci*, participante*]
+      de: [anmeld*, teilnehmer*]
+    answers:
+      fields:
+        - {label: "@your_name", type: text, required: true}
+        - {label: "@email", type: email, required: true}
+        - {label: "@phone", type: phone, required: false}
+        - {label: "@people", type: number, required: true}
+        - {label: "@message", type: long_text, required: false}
+      states: ["@new", "@confirmed", "@cancelled"]
+  - id: request
+    text: Questions and complaints
+    words:
+      en: [complaint*, contact form, enquir*, inquir*, question, questions]
+      ar: [شكاوى, شكوى]
+      fr: [réclamation*]
+      es: [reclamaci*]
+      de: [beschwerde*, anfrage*]
+    answers:
+      fields:
+        - {label: "@your_name", type: text, required: false}
+        - {label: "@email", type: email, required: true}
+        - {label: "@message", type: long_text, required: true}
+checks:
+  - {text: The form opens and shows its heading., request: {method: GET, path: /}, expect: {status: 200, contains: "{{title}}"}}
+  - {text: The list is closed for strangers., request: {method: GET, path: /owner/list.csv}, expect: {status: [303, 401, 403], lacks: ","}}

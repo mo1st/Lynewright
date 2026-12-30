@@ -7,10 +7,11 @@ import uuid
 from typing import Any
 
 from app.services.core_tools import CoreToolRuntime
+from app.services.credential_access import acts_for_server_admin
 from app.services.json_edits import EDITS_SCHEMA
 from app.services.line_engine import ProductionLineEngine
 from app.services.platform_capabilities import PERMISSION_LOCATION, CapabilityActor, allowed_capabilities, missing_permissions, require_capability
-from app.services.platform_services import PlatformConflictError, PlatformNotFoundError, PlatformOperationError, PlatformValidationError
+from app.services.platform_services import PlatformConflictError, PlatformNotFoundError, PlatformOperationError, PlatformStore, PlatformValidationError
 from app.services.tenant_schema import DEFAULT_TENANT_ID
 from app.services.tenancy import default_project_for_tenant, list_tenant_projects, note_default_project, require_project_in_tenant
 from app.services.tool_models import CoreToolDefinition
@@ -1169,7 +1170,7 @@ def register_assistant_tools(runtime: CoreToolRuntime, *, include_automation: bo
             from app.services.integration_install_requests import IntegrationInstallRequests
             tenant_id, project_id = _project(actor, str(args.get("project_id") or ""))
             return IntegrationInstallRequests(
-                management_service(tenant_id, _actor_label(actor)),
+                management_service(tenant_id, _actor_label(actor), server_admin=acts_for_server_admin(PlatformStore(), actor)),
                 project_id=project_id, client_id=actor.client_id,
             )
 
@@ -1185,7 +1186,8 @@ def register_assistant_tools(runtime: CoreToolRuntime, *, include_automation: bo
             from app.services.integration_install_requests import IntegrationInstallRequests
 
             requests = IntegrationInstallRequests(
-                management_service(tenant_id, str(approval.get("approved_by") or _actor_label(actor))),
+                management_service(tenant_id, str(approval.get("approved_by") or _actor_label(actor)),
+                                   server_admin=acts_for_server_admin(PlatformStore(), actor)),
                 project_id=project_id, client_id=actor.client_id,
             )
             return requests.apply(str(args["request_id"]), str(args["summary_hash"]))
@@ -1332,7 +1334,7 @@ def register_assistant_tools(runtime: CoreToolRuntime, *, include_automation: bo
             from app.services.integration_host import management_service
             tenant_id, project_id = _project(actor, str(args.get("project_id") or ""))
             return IntegrationDraftService(
-                management_service(tenant_id, _actor_label(actor)),
+                management_service(tenant_id, _actor_label(actor), server_admin=acts_for_server_admin(PlatformStore(), actor)),
                 project_id=project_id, actor_id=_actor_label(actor),
             ), project_id
 
@@ -1635,3 +1637,5 @@ def register_assistant_tools(runtime: CoreToolRuntime, *, include_automation: bo
         register_creation_tools(runtime)
         from app.services.health_tools import register_health_tools
         register_health_tools(runtime)
+        from app.services.app_tools import register_app_tools
+        register_app_tools(runtime)

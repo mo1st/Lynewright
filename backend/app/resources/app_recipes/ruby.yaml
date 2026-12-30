@@ -1,0 +1,66 @@
+format: lynewright-app-recipe/1
+id: ruby
+name: Ruby
+priority: 100
+detect_files: [Gemfile, "*.gemspec", config.ru, main.rb, app.rb]
+build_image: docker.io/library/ruby:3.4-bookworm
+run_image: docker.io/library/ruby:3.4-slim-bookworm
+default_version: "3.4"
+versions:
+  "3.2": {build_image: "docker.io/library/ruby:3.2-bookworm", run_image: "docker.io/library/ruby:3.2-slim-bookworm"}
+  "3.3": {build_image: "docker.io/library/ruby:3.3-bookworm", run_image: "docker.io/library/ruby:3.3-slim-bookworm"}
+  "3.4": {build_image: "docker.io/library/ruby:3.4-bookworm", run_image: "docker.io/library/ruby:3.4-slim-bookworm"}
+  "4.0": {build_image: "docker.io/library/ruby:4.0-bookworm", run_image: "docker.io/library/ruby:4.0-slim-bookworm"}
+version_files:
+  .ruby-version: '^\s*(?:ruby-)?(\d+\.\d+)'
+  .tool-versions: '^ruby\s+(\d+\.\d+)'
+  Gemfile: '^\s*ruby\s+["'']([^"'']+)["'']'
+environment:
+  BUNDLE_PATH: "/app/.lw/gems"
+  BUNDLE_GEMFILE: "/app/Gemfile"
+  BUNDLE_WITHOUT: development:test
+  BUNDLE_FROZEN: "true"
+  BUNDLE_USER_HOME: /tmp/.bundle
+  RACK_ENV: production
+  RAILS_ENV: production
+  RAILS_LOG_TO_STDOUT: "1"
+  RAILS_SERVE_STATIC_FILES: "1"
+  BOOTSNAP_CACHE_DIR: /tmp/bootsnap
+variants:
+  # A project without packages. Nothing is downloaded, so no website is allowed.
+  - id: alone
+    when_files: ["@alone"]
+  - id: bundler
+    when_files: [Gemfile]
+    build_hosts: [rubygems.org, index.rubygems.org]
+    fetch:
+      # Downloads the packages and leaves them packed. Their C code is compiled in the build, without network.
+      - argv: [bundle, cache, --no-install]
+        environment: &bundle
+          BUNDLE_PATH: .lw/gems
+          BUNDLE_CACHE_PATH: /work/cache/gems
+          BUNDLE_WITHOUT: development:test
+          BUNDLE_USER_HOME: /work/home/.bundle
+          BUNDLE_APP_CONFIG: /work/home/.bundle/app
+          BUNDLE_SILENCE_ROOT_WARNING: "1"
+    build:
+      - {argv: [bundle, install, --local, --jobs, "2"], environment: *bundle}
+      - argv: [sh, -c, 'if [ -f config/application.rb ] && [ -d app/assets ]; then exec bundle exec rails assets:precompile; fi']
+        optional: true
+        environment: {BUNDLE_PATH: .lw/gems, BUNDLE_WITHOUT: "development:test", BUNDLE_USER_HOME: /work/home/.bundle, BUNDLE_APP_CONFIG: /work/home/.bundle/app, RAILS_ENV: production, SECRET_KEY_BASE_DUMMY: "1"}
+  - id: plain
+    when_files: []
+starts:
+  # Rails does not start without a secret key. Without a stored one it gets a random one.
+  - {when_file: Procfile, when_text: '^web:\s*(.+)$', argv: [sh, -c, 'if [ -f config/application.rb ] && [ -z "$SECRET_KEY_BASE$RAILS_MASTER_KEY" ] && [ ! -f config/master.key ]; then SECRET_KEY_BASE="$(od -An -N64 -tx1 /dev/urandom | tr -d " \n")"; export SECRET_KEY_BASE; fi; exec {1}']}
+  - {when_file: config/application.rb, argv: [sh, -c, 'if [ -f config/application.rb ] && [ -z "$SECRET_KEY_BASE$RAILS_MASTER_KEY" ] && [ ! -f config/master.key ]; then SECRET_KEY_BASE="$(od -An -N64 -tx1 /dev/urandom | tr -d " \n")"; export SECRET_KEY_BASE; fi; exec bundle exec rails server --binding 0.0.0.0 --port {port} --pid /tmp/server.pid']}
+  - {when_file: config.ru, when_text: 'uses:puma ', argv: [bundle, exec, puma, --bind, "tcp://0.0.0.0:{port}", config.ru]}
+  - {when_file: config.ru, argv: [bundle, exec, rackup, --host, 0.0.0.0, --port, "{port}", config.ru]}
+  - {when_file: "**/*.rb", when_text: '^require\s+["'']sinatra["'']', argv: [bundle, exec, ruby, "{file}", -o, 0.0.0.0, -p, "{port}"]}
+  - {when_file: Procfile, when_text: '^worker:\s*(.+)$', argv: [sh, -c, 'if [ -f config/application.rb ] && [ -z "$SECRET_KEY_BASE$RAILS_MASTER_KEY" ] && [ ! -f config/master.key ]; then SECRET_KEY_BASE="$(od -An -N64 -tx1 /dev/urandom | tr -d " \n")"; export SECRET_KEY_BASE; fi; exec {1}'], kind: background}
+  - {when_file: "@programs", when_text: '^\S+ (.+)$', argv: [bundle, exec, ruby, "{1}"], kind: command}
+  - {when_file: "main.rb|app.rb|server.rb|bot.rb|worker.rb", argv: [sh, -c, 'if [ -f Gemfile.lock ]; then exec bundle exec ruby {file}; fi; exec ruby {file}']}
+notes: >-
+  Packages come from rubygems.org. Bundler has to read the Gemfile of the project to know them, and a Gemfile is a small Ruby program.
+  It runs with the package server as its only network and without any secret. A Rails project without a secret key gets a new random one
+  at every start, so visitors have to sign in again after it. Store SECRET_KEY_BASE under Credentials to keep them signed in.

@@ -9,6 +9,7 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from typing import Any, Iterator
 
+from app.services.credential_access import named_credentials, require_credentials
 from app.services.integration_registry import IntegrationRegistry
 from app.services.platform_services import (
     CredentialService,
@@ -28,7 +29,11 @@ _MAX_JSON_BYTES = 64 * 1024
 
 
 class ConnectionProfileService:
-    """Keeps reusable adapter code separate from its configured connections."""
+    """Keeps reusable adapter code separate from its configured connections.
+
+    ``server_admin`` says that the person behind a change administers the whole server. Without it a stored credential
+    can be named only when this workspace may use it (services/credential_access.py). What is stored already keeps working.
+    """
 
     def __init__(
         self,
@@ -129,6 +134,7 @@ class ConnectionProfileService:
         enabled: bool = True,
         origin_kind: str = "public",
         internal_endpoint_ref: str = "",
+        server_admin: bool = False,
     ) -> dict[str, Any]:
         self.registry.get(integration_id)
         if not name.strip() or len(name.strip()) > 120:
@@ -144,8 +150,12 @@ class ConnectionProfileService:
                 raise PlatformValidationError("Managed source runtime credentials are unsupported.")
             SourceRuntimes(self.store, tenant_id=self.tenant_id).require_connection(
                 normalized_endpoint.removeprefix("managed-source://"), project_id=normalized_project, integration_id=integration_id)
-        refs = self._credential_refs(credential_refs or [])
+        if kind == "app":
+            self._require_app(normalized_endpoint, normalized_project, credential_refs)
         config = self._safe_json(configuration, label="Connection configuration")
+        with self._connection() as db:
+            require_credentials(db, self.tenant_id, {*self._names(credential_refs or []), *named_credentials(config)}, server_admin=server_admin)
+        refs = self._credential_refs(credential_refs or [])
         safe_metadata = self._safe_json(metadata, label="Connection metadata")
         try:
             with self._connection() as db, db:
@@ -184,16 +194,28 @@ class ConnectionProfileService:
         project_id: str | None = None,
         configuration: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
+        server_admin: bool = False,
     ) -> dict[str, Any]:
         with self._connection() as db, db:
             row = self._row_from_connection(db, integration_id, connection_id)
+            refs, stored = json.loads(row["credential_refs_json"] or "[]"), json.loads(row["configuration_json"] or "{}")
+            before = {*refs, *named_credentials(stored)}
+            after = {*(self._names(credential_refs) if credential_refs is not None else refs),
+                     *named_credentials(configuration if configuration is not None else stored)}
+            # A credential that is here already needs no new permission, unless it would now be sent to another address.
+            moved = endpoint_url is not None and endpoint_url.strip().rstrip("/") != str(row["endpoint_url"])
+            require_credentials(db, self.tenant_id, after if moved else after - before, server_admin=server_admin)
             fields: list[str] = []
             params: list[Any] = []
+            if row["origin_kind"] == "app" and (
+                    (endpoint_url is not None and endpoint_url != row["endpoint_url"]) or credential_refs
+                    or (project_id is not None and project_id != row["project_id"])):
+                raise PlatformValidationError("The connection of an app keeps its app and project, and needs no credentials.")
             if endpoint_url is not None:
                 if row["origin_kind"] == "managed_source" and endpoint_url != row["endpoint_url"]:
                     raise PlatformValidationError("A managed source connection cannot change its approved runtime endpoint.")
                 fields.append("endpoint_url=?")
-                params.append(endpoint_url if row["origin_kind"] == "managed_source" else self._endpoint(endpoint_url))
+                params.append(endpoint_url if row["origin_kind"] in {"managed_source", "app"} else self._endpoint(endpoint_url))
             if credential_refs is not None:
                 if row["origin_kind"] == "managed_source" and credential_refs:
                     raise PlatformValidationError("Managed source runtime credentials are unsupported.")
@@ -263,6 +285,17 @@ class ConnectionProfileService:
                 (self.tenant_id, integration_id, connection_id),
             )
 
+    def _require_app(self, endpoint_url: str, project_id: str | None, credential_refs: list[str] | None) -> None:
+        """Only an app of the same project can be connected. It gets its secrets when it starts, not with a call."""
+        from app.services.apps_calls import app_id_of
+        from app.services.apps_store import app_row, ensure_schema
+
+        if credential_refs:
+            raise PlatformValidationError("An app needs no credentials here. Its secrets belong to the app itself.")
+        with self.store.connection() as db:
+            ensure_schema(db)
+            app_row(db, app_id_of(endpoint_url), tenant_id=self.tenant_id, project_id=str(project_id or ""))
+
     def _row(self, integration_id: str, connection_id: str) -> sqlite3.Row:
         with self._connection() as db:
             return self._row_from_connection(db, integration_id, connection_id)
@@ -300,6 +333,10 @@ class ConnectionProfileService:
             if internal_endpoint_ref or kind not in {"public", "managed_source"}:
                 raise PlatformValidationError("Managed source endpoints cannot select an internal origin.")
             return "managed_source", "", str(endpoint_url)
+        if re.fullmatch(r"lynewright-app://app_[a-f0-9]{24}(?:/[A-Za-z0-9._~-]+)*", str(endpoint_url)) and "/.." not in str(endpoint_url):
+            if internal_endpoint_ref or kind not in {"public", "app"}:
+                raise PlatformValidationError("The address of an app cannot name an internal endpoint.")
+            return "app", "", str(endpoint_url)
         if kind not in {"public", "internal_endpoint"}:
             raise PlatformValidationError(
                 "Connection origin kind must be 'public' or 'internal_endpoint'."
@@ -335,8 +372,12 @@ class ConnectionProfileService:
             self.endpoint_validator(normalized)
         return normalized
 
+    @staticmethod
+    def _names(values: list[str]) -> list[str]:
+        return [str(value).strip() for value in values]
+
     def _credential_refs(self, values: list[str]) -> list[str]:
-        refs = [str(value).strip() for value in values]
+        refs = self._names(values)
         if len(set(refs)) != len(refs) or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,127}", ref) for ref in refs):
             raise PlatformValidationError("Credential references must be unique valid credential names.")
         missing = [ref for ref in refs if not self.credentials.get_status(ref)["configured"]]

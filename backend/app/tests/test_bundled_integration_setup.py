@@ -26,7 +26,7 @@ def setup(monkeypatch):
         ensure_runtime_definition_registered=lambda key: calls.append('register'),
         set_authorization=lambda key, **kwargs: calls.append(kwargs),
         set_integration_enabled=lambda key, **kwargs: calls.append('enable'))
-    monkeypatch.setattr('app.services.integration_host.management_service', lambda *args: manager)
+    monkeypatch.setattr('app.services.integration_host.management_service', lambda *args, **_: manager)
     yield service, declaration, calls, store
     db.close()
 

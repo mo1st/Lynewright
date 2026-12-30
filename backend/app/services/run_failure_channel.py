@@ -23,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import textwrap
 import secrets
 import sqlite3
 from contextlib import closing
@@ -263,6 +264,11 @@ def is_technical_failure(error: str) -> bool:
     return bool(_TECHNICAL.search(text)) and not _NOT_TECHNICAL.search(text)
 
 
+# A command-line program of an app that ended by itself. Its own words say more than any guess from them.
+_PROGRAM_END = re.compile(r"The program ended with code (\d+)\.(?: It wrote:\s*(.+?))?\)?\s*$", re.DOTALL)
+_GAVE_REASON = re.compile(r"did not succeed: failed \((?:execution [^;)]+; )?(?:job [^;)]+; )?(?!execution |job )(.+?)\)?\s*$", re.DOTALL)
+
+
 def explain_failure(error: str, job_said: str = "") -> tuple[str, str]:
     """Return (plain cause, suggested choice) for a stored stage error and what the job said about itself."""
     expired = _EXPIRED.search(str(error or ""))
@@ -276,10 +282,17 @@ def explain_failure(error: str, job_said: str = "") -> tuple[str, str]:
     if _LOW_DISK.search(f"{job_said} {error}"):
         return ("The server had too little free space for this step.",
                 "Retry this step will probably fail the same way. Space must be freed first; ask your assistant to do it.")
+    ended = _PROGRAM_END.search(str(error or ""))
+    if ended:
+        # Lists show this sentence, so it stays short. The run page has all of it.
+        wrote = textwrap.shorten(readable_error(ended.group(2)), 160, placeholder=" ...") if ended.group(2) else ""
+        return (f"The program ended with code {ended.group(1)}" + (f" and wrote: “{wrote}”" if wrote else " and wrote nothing."),
+                "Look at what it says. Correct the file or the values, then Restart run. Retry this step helps only if the problem was a passing one.")
     text = readable_error(error).lower()
     for pattern, cause, suggestion in _EXPLANATIONS:
         if re.search(pattern, text):
-            return cause, suggestion
+            reason = _GAVE_REASON.search(str(error)) if "gave no reason" in cause else None
+            return f"The integration failed: “{readable_error(reason.group(1))}”" if reason else cause, suggestion
     return "The step failed with an error Lynewright does not recognise.", \
         "Retry this step once; if the same error returns, open the run in the dashboard."
 

@@ -1,0 +1,15 @@
+Description:
+  Reads a file and shows some lines.
+
+Usage:
+  scl read <file> [options]
+
+Arguments:
+  <file>  The file to read.
+
+Options:
+  -d, --delay <delay>              Milliseconds for each line. [default: 42]
+  --colour <Black|Blue|White>      Colour of the text. [default: White]
+  --light-mode                     Light background.
+  -o, --output <output> (REQUIRED) File to write to.
+  -?, -h, --help                   Show help and usage information

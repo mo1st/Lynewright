@@ -1,0 +1,54 @@
+id: small-api
+name: Data service for other programs
+about: >-
+  A small service without pages. It stores records and gives them to other programs and to your lines. It describes itself,
+  so Lynewright can connect it.
+kind: app
+language: python
+needs: []
+speaks: openapi
+description_path: /openapi.json
+strong:
+  en: [api, json, rest, backend, endpoint*, web service, webhook*, openapi, database]
+  ar: [واجهة برمجية, قاعدة بيانات]
+  fr: [api, base de données]
+  es: [api, base de datos]
+  de: [api, schnittstelle*, datenbank*]
+words:
+  en: [store, records, data, other programs, connect, developers, integration, read, write]
+  ar: [بيانات, تخزين]
+  fr: [données, stocker, programmes]
+  es: [datos, guardar, programas]
+  de: [daten, speichern, programme]
+questions:
+  - {id: title, text: "What is the title?", type: text, limit: 120, default: "{{name}}"}
+  - {id: intro, text: "What is it for?", type: long_text, limit: 1000}
+  - {id: thing, text: "What does it store? One word in English letters.", type: text, limit: 40, default: items, example: products}
+  - id: fields
+    text: What belongs to each record?
+    type: table
+    least: 1
+    most: 40
+    default: [{name: name, type: text, required: true}, {name: note, type: text, required: false}]
+    columns:
+      - {id: name, text: Name in English letters, type: text, limit: 40, required: true}
+      - {id: type, text: Kind, type: choice, default: text, choices: [{id: text, text: Text}, {id: number, text: Number}, {id: yes_no, text: Yes or no}, {id: date, text: Day}]}
+      - {id: required, text: Always needed, type: yes_no, default: false}
+      - {id: about, text: Meaning, type: text, limit: 300}
+      - {id: example, text: Example, type: text, limit: 200}
+  - id: key_for
+    text: When does a program need a key?
+    type: choice
+    default: all
+    choices: [{id: all, text: Always}, {id: write, text: Only to change something. Everyone who can open it may read.}, {id: none, text: Never}]
+rules:
+  - {rule: code_name, question: thing}
+  - {rule: code_name, table: fields, column: name}
+settings:
+  title: "{{title}}"
+  intro: "{{intro}}"
+  key_for: "{{key_for}}"
+  things: [{name: "{{thing}}", fields: "{{fields}}"}]
+checks:
+  - {text: The guide opens., request: {method: GET, path: /}, expect: {status: 200, contains: "{{title}}"}}
+  - {text: It describes itself., request: {method: GET, path: /openapi.json}, expect: {status: 200, contains: '"openapi"'}}

@@ -3,6 +3,7 @@ import {
   API_BASE_URL, ApiError, api, describeApiError, getActiveProjectId,
   type ManagedMedia, type ManagedUploadPolicy, type ManagedUploadSession,
 } from "../../api/client";
+import { ANY_FILE, putFile, uploadKey, uploadType } from "../../lib/uploadFile";
 import { Button, Dialog, Table, useToast } from "../ui";
 import { SettingsSection as Section } from "./SettingsSection";
 
@@ -20,13 +21,6 @@ function uploadErrorMessage(error: unknown): string {
 const NEEDS_NEW_UPLOAD_LINK = "This upload request can no longer accept a file. Ask the agent for a new upload link.";
 const PREVIOUS_UPLOAD_FINISHING = "The previous upload attempt is still finishing. You can retry this upload.";
 
-const ANY_FILE = "application/octet-stream";
-
-/** The type the file is stored under. A type the server does not know is stored as a plain download. */
-function uploadType(file: File, policy: ManagedUploadPolicy): string {
-  return policy.allowed_content_types.includes(file.type) ? file.type : ANY_FILE;
-}
-
 function filePolicyError(file: File, policy: ManagedUploadPolicy): string {
   const contentType = uploadType(file, policy);
   if (!policy.allowed_content_types.includes(contentType)) {
@@ -42,44 +36,6 @@ function isTerminalUploadFailure(error: unknown, phase: "begin" | "grant" | "put
   if (!(error instanceof ApiError) || phase !== "put") return false;
   if (error.status === 415) return true;
   return error.status === 413 && !/content.?length|does not match.*declaration/i.test(error.message);
-}
-
-function putFile(
-  path: string,
-  file: File,
-  contentType: string,
-  onProgress: (value: number) => void,
-  onRequest: (request: XMLHttpRequest | null) => void,
-): Promise<ManagedUploadSession> {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    onRequest(request);
-    request.open("PUT", API_BASE_URL + path);
-    request.setRequestHeader("Content-Type", contentType);
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.total ? Math.round(event.loaded * 100 / event.total) : 0);
-    };
-    request.onload = () => {
-      onRequest(null);
-      let response: unknown;
-      try { response = JSON.parse(request.responseText); } catch { response = null; }
-      const detail = response && typeof response === "object" ? (response as Record<string, unknown>).detail : undefined;
-      if (request.status < 200 || request.status >= 300) {
-        reject(new ApiError(request.status, typeof detail === "string" ? detail : request.statusText || "Upload failed (" + request.status + ").", detail));
-      } else if (response && typeof response === "object") {
-        resolve(response as ManagedUploadSession);
-      } else {
-        reject(new ApiError(request.status, "Upload response was invalid."));
-      }
-    };
-    request.onerror = () => { onRequest(null); reject(new ApiError(0, "Upload network error.")); };
-    request.onabort = () => { onRequest(null); reject(new Error("Upload cancelled.")); };
-    request.send(file);
-  });
-}
-
-function idempotencyKey(): string {
-  return globalThis.crypto?.randomUUID?.() ?? "upload-" + Date.now() + "-" + Math.random().toString(16).slice(2);
 }
 
 export function MediaManagementPanel() {
@@ -179,7 +135,7 @@ export function MediaManagementPanel() {
           name: selectedFile.name,
           size: selectedFile.size,
           content_type: uploadType(selectedFile, policy),
-          idempotency_key: idempotencyKey(),
+          idempotency_key: uploadKey(),
         });
         setUploadProject(projectId);
         setSession(started);
@@ -189,7 +145,7 @@ export function MediaManagementPanel() {
       }
       phase = "put";
       putPathRef.current = putPath;
-      const result = await putFile(putPath, selectedFile, contentType ?? "application/octet-stream", setProgress, (request) => {
+      const result = await putFile(putPath, selectedFile, contentType ?? ANY_FILE, setProgress, (request) => {
         requestRef.current = request;
         setCanCancel(Boolean(request));
       });

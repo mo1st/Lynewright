@@ -1,0 +1,14 @@
+Usage: minify [options] <files...>
+
+Make style sheets smaller
+
+Options:
+  -V, --version              output the version number
+  -o, --output <file>        write the result to a file
+  -l, --level <number>       how hard to try (default: 1)
+  -t, --target <name>        browser to support (choices: "old", "new", default: "new")
+  -m, --map [file]           also write a source map
+  --exclude <patterns...>    rules to leave alone
+  --no-comments              remove comments
+  -w, --watch                watch files for changes
+  -h, --help                 display help for command

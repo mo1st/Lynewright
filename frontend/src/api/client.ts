@@ -15,6 +15,8 @@ export type CurrentUser = { id: number; email: string; role: string; is_active: 
 export type ManagedUser = { id: number; email: string; role: string; is_active: boolean; created_at: string; updated_at: string };
 export type CredentialMetadata = { name: string; kind: string | null; configured: boolean; created_at: string | null; updated_at: string | null };
 export type CredentialReference = { consumer: string; label: string };
+/** Whether the people of a workspace may name a credential themselves. */
+export type CredentialWorkspace = { id: string; name: string; allowed: boolean };
 export type ResourceLimitField = { key: string; lane: "runtime" | "build"; label: string; description: string; unit: "bytes" | "millicpu" | "count" | "seconds"; minimum: number };
 export type ResourceLimitValue = { key: string; available: boolean; configured: number | null; default?: number; ceiling?: number; effective?: number };
 export type ResourceLimitWorker = { worker_id: string; tenant_id: string; name: string; enabled: boolean; host: { memory_bytes: number; reserved_memory_bytes: number; cpu_millis: number } | null; runtime_usage: { runtimes: number | null; reserved_memory_bytes: number | null } | null; limits: ResourceLimitValue[]; updated_at: number | null; updated_by: string | null; warnings?: string[] };
@@ -127,6 +129,8 @@ export const api = {
   listTenantProjects(tenantId: string) { return apiRequest<Array<{ project_id: string; tenant_id: string; name?: string }>>(`/api/tenants/${encodeURIComponent(tenantId)}/projects`); },
   getCredentials() { return apiRequest<CredentialMetadata[]>("/api/settings/credentials"); },
   getCredentialReferences(name: string) { return apiRequest<CredentialReference[]>(`/api/settings/credentials/${encodeURIComponent(name)}/references`); },
+  getCredentialWorkspaces(name: string) { return apiRequest<CredentialWorkspace[]>(`/api/settings/credentials/${encodeURIComponent(name)}/workspaces`); },
+  saveCredentialWorkspaces(name: string, tenantIds: string[]) { return apiRequest<CredentialWorkspace[]>(`/api/settings/credentials/${encodeURIComponent(name)}/workspaces`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenant_ids: tenantIds }) }); },
   saveCredential(payload: { name: string; kind?: string; secret: string }) { return apiRequest<CredentialMetadata>("/api/settings/credentials", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); },
   deleteCredential(name: string) { return apiRequest<{ name: string; deleted: boolean }>(`/api/settings/credentials/${encodeURIComponent(name)}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm_name: name }) }); },
   getRuntimeLimits() { return apiRequest<RuntimeLimitsOverview>("/api/settings/runtime-limits"); },

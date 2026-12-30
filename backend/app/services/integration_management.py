@@ -13,6 +13,7 @@ from typing import Any
 
 from app.services.capability_context import CapabilityInvocationContext
 from app.services.control_plane_host import get_control_plane_registry
+from app.services.credential_access import named_credentials, require_credentials
 from app.services.extension_manifest import (
     ExtensionManifest,
     manifest_declares_runtime,
@@ -46,6 +47,7 @@ from app.services.integration_install_policy import (
 )
 from app.services.platform_capabilities import PUBLIC_CAPABILITIES, CapabilityActor, require_capability
 from app.services.platform_services import (
+    CredentialService,
     PlatformConflictError,
     PlatformNotFoundError,
     PlatformOperationError,
@@ -116,7 +118,10 @@ class IntegrationManagementService:
         resource_lifecycle: ResourceLifecycleCoordinator | None = None,
         control_plane: Any | None = None,
         actor_id: str = "system",
+        server_admin: bool = False,
     ) -> None:
+        # Whether the person behind this request administers the whole server and so may name any stored credential.
+        self.server_admin = server_admin is True
         self.integrations = integrations
         self.connections = connections
         self.contributions = contributions
@@ -433,6 +438,11 @@ class IntegrationManagementService:
     def update_settings(self, integration_id: str, values: dict[str, Any]) -> dict[str, Any]:
         integration = self.integrations.get(integration_id)
         candidate = IntegrationSettingsService.update(integration, values)
+        kept = (integration.get("configuration") or {}).get("settings") or {}
+        self._require_credentials({
+            str(candidate[field["key"]]) for field in (IntegrationSettingsService.schema(integration) or {}).get("fields", [])
+            if field["type"] == "credential_ref" and candidate.get(field["key"]) and candidate[field["key"]] != kept.get(field["key"])
+        })
         saved = self.integrations.update_operator_settings(integration_id, candidate)
         if self.lifecycle is not None:
             self.lifecycle.apply_operator_settings(
@@ -659,6 +669,16 @@ class IntegrationManagementService:
     ) -> dict[str, Any]:
         integration = self.integrations.get(integration_id)
         configuration = self._oauth_configuration(integration)
+        # The tokens are stored under these names and replace what is there. Renewing this connection's own names is fine.
+        try:
+            token = OAuthService(self.store, self.connections).token_status(self._sdk(integration_id, connection_id), connection_id=connection_id)
+        except PlatformNotFoundError:
+            token = {}
+        names = {access_credential_ref, refresh_credential_ref} - {"", str(token.get("access_credential_ref") or ""), str(token.get("refresh_credential_ref") or "")}
+        self._require_credentials(names)
+        # To be allowed to use a password or a key is not to be allowed to replace it.
+        if not self.server_admin and any(not str(CredentialService(self.store).get_status(name).get("kind") or "").startswith("oauth") for name in names):
+            raise PlatformOperationError("Only an administrator of this server can replace a stored credential that is not from such a sign-in.")
         result = OAuthService(self.store, self.connections).complete_callback(
             self._sdk(integration_id, connection_id), configuration,
             state=state, code=code, access_credential_ref=access_credential_ref,
@@ -2277,6 +2297,7 @@ class IntegrationManagementService:
         provenance_actor: str = "",
         provenance_confirmed_at: str | None = None,
     ) -> dict[str, Any]:
+        self._require_credentials({*(str(item).strip() for item in credential_refs or []), *named_credentials(verification)})
         runtime_kind = str(runtime_kind or "").strip().lower()
         if str(endpoint_url).startswith("managed-source://"):
             from app.services.source_runtimes import SourceRuntimes
@@ -2284,6 +2305,8 @@ class IntegrationManagementService:
                 raise PlatformValidationError("Managed source runtimes require MCP without external credential or origin overrides.")
             SourceRuntimes(self.store, tenant_id=self.tenant_id).require_connection(
                 endpoint_url.removeprefix("managed-source://"), project_id=project_id, integration_id=integration_id)
+        if str(endpoint_url).startswith("lynewright-app://") and (runtime_kind not in {"mcp", "openapi"} or credential_refs or internal_endpoint_ref):
+            raise PlatformValidationError("An app is connected with OpenAPI or MCP, without credentials and without an internal endpoint.")
         if runtime_kind not in _MANUAL_KINDS:
             raise PlatformValidationError("Manual integration runtime must be mcp, openapi, or webhook.")
         if not name.strip() or len(name.strip()) > 120:
@@ -2374,6 +2397,7 @@ class IntegrationManagementService:
                 enabled=True,
                 origin_kind="internal_endpoint" if internal_endpoint_ref else "public",
                 internal_endpoint_ref=internal_endpoint_ref,
+                server_admin=self.server_admin,
             )
             source = provenance_source or f"manual:{runtime_kind}"
             record_provenance(
@@ -2483,11 +2507,15 @@ class IntegrationManagementService:
 
     def create_connection(self, integration_id: str, **values: Any) -> dict[str, Any]:
         self.integrations.get(integration_id)
-        return self.connections.create(integration_id, **values)
+        return self.connections.create(integration_id, **values, server_admin=self.server_admin)
 
     def configure_connection(self, integration_id: str, connection_id: str, **values: Any) -> dict[str, Any]:
         self.integrations.get(integration_id)
-        return self.connections.configure(integration_id, connection_id, **values)
+        return self.connections.configure(integration_id, connection_id, **values, server_admin=self.server_admin)
+
+    def _require_credentials(self, names: set[str]) -> None:
+        with self.store.connection() as db:
+            require_credentials(db, self.tenant_id, names, server_admin=self.server_admin)
 
     def set_connection_enabled(self, integration_id: str, connection_id: str, *, enabled: bool) -> dict[str, Any]:
         return self.connections.set_enabled(integration_id, connection_id, enabled=enabled)

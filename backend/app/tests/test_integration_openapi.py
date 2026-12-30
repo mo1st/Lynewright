@@ -90,7 +90,7 @@ def openapi() -> tuple[IntegrationOpenAPIClient, object, FakeHTTP]:
     for name, secret in (("bearer", "bearer-secret"), ("key", "key-secret"), ("basic", "encoded-basic"), ("raw", "Token raw-secret")):
         credentials.set({"name": name, "kind": "token", "secret": secret})
     connections = ConnectionProfileService(store, registry=integrations, credentials=credentials, endpoint_validator=fake.validate_public_url)
-    connections.create(integration_id, connection_id="primary", name="OpenAPI", endpoint_url="https://api.safe.test/base", credential_refs=["bearer"])
+    connections.create(integration_id, connection_id="primary", name="OpenAPI", endpoint_url="https://api.safe.test/base", credential_refs=["bearer"], server_admin=True)
     clients = ClientAuthorizationService(store); client = clients.create_client({"name":"OpenAPI caller","permission_mode":"full"}, actor=CapabilityActor.platform_manager())
     sdk = IntegrationSDKFactory(store, authorization=authorization, connections=connections, http=fake).create(caller=clients.authenticate(client["access_token"]), integration_id=integration_id, connection_id="primary")
     yield IntegrationOpenAPIClient(DOCUMENT, IntegrationHTTPAdapter(connections)), sdk, fake

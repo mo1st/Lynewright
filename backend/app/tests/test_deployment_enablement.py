@@ -40,7 +40,7 @@ def test_enable_requires_exact_approval_then_uses_shared_management(prepared, mo
         ensure_runtime_definition_registered=lambda key: calls.append(('register', key)),
         set_authorization=lambda key, **kwargs: calls.append(('grants', kwargs)),
         set_integration_enabled=lambda key, **kwargs: calls.append(('enable', kwargs)))
-    monkeypatch.setattr('app.services.integration_host.management_service', lambda *args: manager)
+    monkeypatch.setattr('app.services.integration_host.management_service', lambda *args, **_: manager)
     actor = SimpleNamespace(tenant_id='ten_default', client_id='client-a')
     args = dict(project_id='test-project', client_id='client-a', summary_hash=preview['summary_hash'], actor=actor)
     with pytest.raises(PlatformOperationError):

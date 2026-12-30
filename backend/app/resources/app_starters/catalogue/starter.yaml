@@ -1,0 +1,51 @@
+id: catalogue
+name: Catalogue with orders
+about: >-
+  Your things or services with pictures, prices and search. Visitors can order or ask for them, and you see the orders in a private
+  list. Nothing is paid inside the app.
+kind: app
+language: python
+needs: []
+strong:
+  en: [catalog*, online shop, web shop, webshop, online store, menu, price list, product*, sell, for sale, second-hand]
+  ar: [متجر, كتالوج, منتجات, قائمة طعام, بيع]
+  fr: [catalogue*, boutique, produits, vendre, carte du restaurant]
+  es: [catálogo*, catalogo*, tienda, productos, vender, carta]
+  de: [katalog*, onlineshop*, shop, produkte*, verkauf*, speisekarte, preisliste]
+words:
+  en: [shop, store, price*, order, orders, item*, picture*, photo*, buy, offer*, rent, goods, handmade]
+  ar: [سعر, أسعار, طلب, صور, شراء]
+  fr: [prix, commande*, photo*, acheter, louer, articles]
+  es: [precio*, pedido*, foto*, comprar, alquilar, artículos]
+  de: [preis*, bestell*, bild*, foto*, kaufen, mieten, artikel*]
+questions:
+  - {id: title, text: "What is the title of the catalogue?", type: text, limit: 120, default: "{{name}}"}
+  - {id: intro, text: "What should visitors read first?", type: long_text, limit: 600, example: "Everything is made by hand. Order here and collect it in the shop."}
+  - id: items
+    text: What do you offer?
+    help: You add pictures and change everything later on the page of the owner.
+    type: table
+    least: 0
+    most: 300
+    columns:
+      - {id: name, text: Name, type: text, limit: 120, required: true}
+      - {id: price, text: "Price (empty: on request)", type: number, min: 0, max: 1000000000}
+      - {id: kind, text: Kind, type: text, limit: 60}
+      - {id: text, text: Description, type: long_text, limit: 4000}
+  - {id: currency, text: Currency, type: text, limit: 8, default: "€", example: "€, $, DH"}
+  - {id: orders, text: "Can visitors order or ask for something?", type: yes_no, default: true}
+  - {id: decimals, text: "Do prices have cents?", type: yes_no, default: true, more: true}
+  - {id: button, text: Words on the order button, type: text, limit: 40, more: true, default: "@order", example: Ask for it}
+  - {id: thanks, text: "What do people read after they ordered?", type: long_text, more: true, default: "@we_got_order"}
+settings:
+  title: "{{title}}"
+  intro: "{{intro}}"
+  items: "{{items}}"
+  currency: "{{currency}}"
+  orders: "{{orders}}"
+  decimals: "{{decimals}}"
+  button: "{{button}}"
+  thanks: "{{thanks}}"
+checks:
+  - {text: The catalogue opens and shows its title., request: {method: GET, path: /}, expect: {status: 200, contains: "{{title}}"}}
+  - {text: The orders are closed for strangers., request: {method: GET, path: /owner/orders.csv}, expect: {status: [303, 401, 403]}}

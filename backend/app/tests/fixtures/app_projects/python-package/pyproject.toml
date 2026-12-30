@@ -1,0 +1,12 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "word-tools"
+version = "0.1.0"
+requires-python = ">=3.12,<3.14"
+dependencies = ["python-slugify>=8,<9"]
+
+[project.scripts]
+word-tools = "word_tools.cli:main"

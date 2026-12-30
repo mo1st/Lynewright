@@ -1,0 +1,13 @@
+Usage: checksum [-hV] [--[no-]upper] [-a=<algorithm>] [-n=<count>]
+                [-x=<exclude>]... <file> [<more>...]
+Prints the checksum of a file.
+      <file>              The file to read.
+      [<more>...]         More files.
+  -a, --algorithm=<algorithm>
+                          MD5, SHA-1, SHA-256, ...
+  -h, --help              Show this help message and exit.
+  -n, --count=<count>     Number of repeats. Range: 1 to 9.
+                            Default: 1
+      --[no-]upper        Use capital letters.
+  -V, --version           Print version information and exit.
+  -x, --exclude=<exclude> Part to leave out.

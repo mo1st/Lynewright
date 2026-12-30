@@ -13,9 +13,9 @@ _spec.loader.exec_module(build_pins)
 
 # Known gaps. Pin one (docs/operations/locked-dependencies.md), then remove it here. Never add to this list.
 NOT_PINNED_YET = {
-    "backend/Containerfile": ["python:3.12-slim"],
-    "frontend/Containerfile.lynewright": ["node:24-alpine", "nginx:alpine"],
-    "runner/Containerfile": ["python:3.12-slim"],
+    "backend/Containerfile": ["docker.io/library/python:3.12-slim"],
+    "frontend/Containerfile.lynewright": ["docker.io/library/node:24-alpine", "docker.io/library/nginx:alpine"],
+    "runner/Containerfile": ["docker.io/library/python:3.12-slim"],
     "templates/cli-wrapper/Containerfile": ["python:3.12-slim"],
     "templates/cli-wrapper/examples/thumbnail/Containerfile": ["python:3.12-slim"],
 }

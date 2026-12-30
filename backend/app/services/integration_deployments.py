@@ -69,6 +69,9 @@ class IntegrationDeployments:
                             db.execute("UPDATE source_runtimes SET state='needs_attention',error_code='worker_revoked' WHERE worker_id=? AND tenant_id=? AND state NOT IN ('built','failed','cancelled','stopped')", (worker_id, self.tenant_id))
                         else:
                             db.execute(f"UPDATE {table} SET state='needs_attention',error_code='worker_revoked' WHERE worker_id=? AND tenant_id=? AND state NOT IN ('built','failed','cancelled','stopped')", (worker_id, self.tenant_id))
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='app_helpers'").fetchone():
+                    from app.services.apps_helpers import let_go
+                    let_go(db, worker_id)
                 db.commit()
             except BaseException:
                 db.rollback()

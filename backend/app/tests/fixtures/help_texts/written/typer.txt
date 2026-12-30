@@ -1,0 +1,21 @@
+                                                                                
+ Usage: resize [OPTIONS] SOURCE [TARGET]                                        
+                                                                                
+ Make a picture smaller.                                                        
+                                                                                
+╭─ Arguments ──────────────────────────────────────────────────────────────────╮
+│ *    source      FILE      Picture to read [default: None] [required]        │
+│      target      [TARGET]  Where to write the result [default: small.png]    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Options ────────────────────────────────────────────────────────────────────╮
+│ *  --width   -w                 INTEGER RANGE        New width in pixels     │
+│                                 [1<=x<=4000]         [required]              │
+│    --filter                     [nearest|bilinear]   How to compute pixels   │
+│                                                      [default: bilinear]     │
+│    --keep        --no-keep                           Keep the ratio          │
+│                                                      [default: keep]         │
+│    --install-completion                              Install completion for  │
+│                                                      the current shell.      │
+│    --help                                            Show this message and   │
+│                                                      exit.                   │
+╰──────────────────────────────────────────────────────────────────────────────╯

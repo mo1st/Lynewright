@@ -129,6 +129,24 @@ describe("Production areas", () => {
     expect(host.textContent).toContain("needs no values"); expect(host.querySelector<HTMLInputElement>("#line-var-value-0")?.required).toBe(false);
   });
 
+  it("asks for a file where a step needs one, and starts with a stored or a new file", async () => {
+    window.history.replaceState({}, "", "/lines/line-demo");
+    const { api } = await import("../api/client");
+    vi.spyOn(api, "listManagedMedia").mockResolvedValue({ items: [
+      { id: "med_1", name: "prices.csv", content_type: "text/csv", project_id: "project-1", created_at: "2026-12-30 10:00:00", bytes: 1, integration_id: "" },
+      { id: "med_2", name: "other.csv", content_type: "text/csv", project_id: "project-2", created_at: "2026-12-30 10:00:00", bytes: 1, integration_id: "" }] });
+    mocks.operations.mockResolvedValue({ items: [{ operation_id: "op-1", kind: "native", contract: "lynewright.demo.writer", operation: "write", description: "", schema: { type: "object", properties: { body: { type: "object", properties: { list: { type: "string", format: "lynewright-upload" } } } } } }] });
+    mocks.line.mockResolvedValue({ ...line, inputs: { required: [{ name: "prices", stages: ["draft"] }] }, definition: { stages: [{ ...line.definition.stages[0], args_template: { body: { list: "{{run.vars.prices}}" } } }] } });
+    const { LineDetailPage } = await import("./ProductionAreas"); await render(<LineDetailPage lineId="line-demo" projectId="project-1" projectName="Default Project" />);
+    click(button("Start run")); await act(async () => { for (let turn = 0; turn < 6; turn += 1) await Promise.resolve(); });
+    const chooser = host.querySelector<HTMLSelectElement>("#line-var-value-0")!;
+    expect([...chooser.options].map((option) => option.textContent?.split(" (")[0])).toEqual(["Choose a file…", "prices.csv"]);
+    expect(host.querySelector('input[type="file"]')).not.toBeNull();
+    change(chooser, "med_1");
+    await act(async () => { host.querySelector("form#line-start-form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    expect(mocks.start).toHaveBeenCalledWith("line-demo", "project-1", { prices: "med_1" });
+  });
+
   it("saves the per-line assistant review policy in line Settings", async () => {
     window.history.replaceState({}, "", "/lines/line-demo");
     const { LineDetailPage } = await import("./ProductionAreas"); await render(<LineDetailPage lineId="line-demo" projectId="project-1" projectName="Default Project" />);

@@ -1,0 +1,37 @@
+format: lynewright-app-recipe/1
+id: bun
+name: Bun (JavaScript or TypeScript)
+priority: 120
+detect_files: [bun.lock, bun.lockb, bunfig.toml]
+build_image: docker.io/oven/bun:1.3-slim
+run_image: docker.io/oven/bun:1.3-slim
+environment:
+  NODE_ENV: production
+  BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0"
+variants:
+  # A project without packages. Nothing is downloaded, so no website is allowed.
+  - id: alone
+    when_files: ["@alone"]
+    build:
+      - {argv: [bun, run, --if-present, build], environment: {BUN_INSTALL_CACHE_DIR: /work/cache/bun}}
+  - id: locked
+    when_files: [bun.lock, bun.lockb]
+    build_hosts: &hosts [registry.npmjs.org]
+    fetch:
+      - argv: [bun, install, --frozen-lockfile, --ignore-scripts, --no-progress]
+        environment: &bun {BUN_INSTALL_CACHE_DIR: /work/cache/bun}
+    build: &build
+      - {argv: [bun, run, --if-present, build], environment: *bun}
+  - id: unlocked
+    when_files: []
+    build_hosts: *hosts
+    fetch:
+      - {argv: [bun, install, --ignore-scripts, --no-progress], environment: *bun}
+    build: *build
+starts:
+  - {when_file: "@scripts", when_text: '^start=', argv: [bun, run, start], environment: {HOST: 0.0.0.0}}
+  - {when_file: "@programs", when_text: '^\S+ (.+)$', argv: [bun, "{1}"], kind: command}
+  - {when_file: "server.ts|index.ts|index.tsx|app.ts|src/server.ts|src/index.ts|src/index.tsx|main.ts|src/main.ts|server.js|index.js|app.js|src/index.js", argv: [bun, "{file}"]}
+notes: >-
+  Used when the project has a lock file or settings of Bun. Install scripts of packages are not run, so a package that has to be
+  compiled does not work here.

@@ -1,0 +1,4 @@
+{
+  "name": "example/greeting",
+  "require": { "php": ">=8.2", "nikic/fast-route": "^1.3" }
+}

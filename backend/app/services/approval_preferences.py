@@ -36,6 +36,7 @@ CHANNELS = tuple(item["value"] for item in CHOICES)
 # Every other approval works on the whole workspace or on a server, and its project_id only picks the
 # reviewer. There, the strictest choice among the projects the assistant can name applies.
 PROJECT_BOUND_TOOLS = frozenset({
+    "apps.approve", "apps.delete", "apps.call", "ideas.accept",
     "automation.activate", "automation.authorize", "automation.delete_rule", "automation.promote",
     "automation.rollback_promotion", "automation.save_rule", "deployments.approve", "deployments.enable",
     "lines.delete", "repairs.approve", "reviews.close_superseded", "reviews.decide",

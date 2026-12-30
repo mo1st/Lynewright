@@ -1,0 +1,32 @@
+# Debian packages that well-known libraries need. The setup adds them to the plan, where a person sees them.
+# A file whose name starts with _ is not a language.
+format: lynewright-system-packages/1
+packages:
+  python:
+    psycopg2: [build-essential, libpq-dev]
+    mysqlclient: [build-essential, pkg-config, default-libmysqlclient-dev]
+    pycairo: [build-essential, pkg-config, libcairo2-dev]
+    python-ldap: [build-essential, libldap2-dev, libsasl2-dev]
+    pyaudio: [build-essential, portaudio19-dev]
+    uwsgi: [build-essential]
+    opencv-python: [libgl1, libglib2.0-0]
+    opencv-contrib-python: [libgl1, libglib2.0-0]
+    lightgbm: [libgomp1]
+    xgboost: [libgomp1]
+    soundfile: [libsndfile1]
+    ffmpeg-python: [ffmpeg]
+    moviepy: [ffmpeg]
+    pydub: [ffmpeg]
+    pytesseract: [tesseract-ocr]
+    pdf2image: [poppler-utils]
+    weasyprint: [libpango-1.0-0, libpangoft2-1.0-0, libharfbuzz-subset0]
+    pyzbar: [libzbar0]
+    gitpython: [git]
+  node:
+    fluent-ffmpeg: [ffmpeg]
+    simple-git: [git]
+  ruby:
+    pg: [libpq5]
+    mysql2: [libmariadb3]
+    mini_magick: [imagemagick]
+    ruby-vips: [libvips42]

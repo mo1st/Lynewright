@@ -55,7 +55,7 @@ export type IntegrationRemovalPreview = {
   stored_wheel: { filename: string; directory: string } | null;
   staging_files: string[];
   media: Array<{ id: string; name: string; content_type: string; bytes: number }>;
-  settings: boolean; settings_fields: string[]; credentials: { used: string[]; exclusive: string[]; shared: string[] };
+  settings: boolean; settings_fields: string[]; credentials: { used: string[]; exclusive: string[]; shared: string[]; can_delete: boolean };
   listed_package: boolean; distribution?: string; runner_instruction?: string;
 };
 

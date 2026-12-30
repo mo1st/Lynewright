@@ -149,6 +149,17 @@ class CredentialDeletePayload(BaseModel):
     confirm_name: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_.-]{0,127}$")
 
 
+class CredentialWorkspacesPayload(BaseModel):
+    # The complete list of workspaces that may name this credential themselves.
+    tenant_ids: list[str] = Field(max_length=1000)
+
+
+class CredentialWorkspace(BaseModel):
+    id: str
+    name: str
+    allowed: bool
+
+
 class CredentialDeleteResponse(BaseModel):
     name: str
     deleted: bool

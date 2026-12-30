@@ -61,7 +61,7 @@ def inspection(monkeypatch):
     monkeypatch.setattr(registry, "consume_actor_call", lambda _actor: None)
     monkeypatch.setattr("app.services.assistant_tools._project",
                         lambda _actor, requested="": ("ten_default", requested or "prj_1"))
-    monkeypatch.setattr("app.services.integration_host.management_service", lambda *_args: manager)
+    monkeypatch.setattr("app.services.integration_host.management_service", lambda *_args, **_k: manager)
 
     def inspect(url=URL, project="prj_1"):
         return registry.invoke("integrations.inspect_repository", actor, {"url": url, "project_id": project})

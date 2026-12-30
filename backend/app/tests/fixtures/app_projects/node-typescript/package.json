@@ -1,0 +1,9 @@
+{
+  "name": "greeting-typescript",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "tsc", "start": "node dist/server.js" },
+  "dependencies": { "@hono/node-server": "^1.14.0", "hono": "^4.7.0" },
+  "devDependencies": { "@types/node": "^24.0.0", "typescript": "^5.8.0" }
+}

@@ -8,7 +8,9 @@ from pathlib import Path
 import shutil
 from typing import Any
 
+from app.services.credential_access import named_credentials, not_allowed
 from app.services.integration_provenance import get_provenance
+from app.services.integration_settings import IntegrationSettingsService
 from app.services.platform_services import (
     CredentialService,
     PlatformConflictError,
@@ -147,22 +149,43 @@ def _line_usage(management: Any, integration_id: str, manifest: dict[str, Any]) 
     return used, blocked
 
 
-def _walk_strings(value: Any):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from _walk_strings(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from _walk_strings(item)
-
 
 class IntegrationRemovalService:
     def __init__(self, management: Any) -> None:
         self.management = management
         self.store: PlatformStore = management.store
         self.tenant_id = str(management.tenant_id)
+        # The role in the workspace is not enough: stored credentials belong to the server (services/credential_access.py).
+        self.may_delete_credentials = management.server_admin is True
+
+    def _credentials(self, integration: dict[str, Any], connections: list[dict[str, Any]]) -> dict[str, Any]:
+        """The credentials that this integration really refers to. A text that happens to be the name of one does not count.
+
+        Somebody who may not delete them sees only those of the workspace, and nothing about who else uses them.
+        """
+        integration_id, configuration = str(integration["id"]), integration.get("configuration") or {}
+        # The description of the service and its package are texts of others. They refer to nothing.
+        names = named_credentials({key: value for key, value in configuration.items() if key not in {"manual", "catalogue_package"}})
+        settings = configuration.get("settings") if isinstance(configuration.get("settings"), dict) else {}
+        for field in (IntegrationSettingsService.schema(integration) or {}).get("fields", []):
+            if field["type"] == "credential_ref":
+                names.add(str(settings.get(field["key"]) or ""))
+        for connection in connections:
+            names.update(str(item) for item in connection.get("credential_refs") or [])
+            names |= named_credentials(connection.get("configuration"))
+        with self.store.connection() as db:
+            if _table_exists(db, "platform_integration_oauth_tokens"):
+                for row in db.execute(
+                    "SELECT access_credential_ref,refresh_credential_ref FROM platform_integration_oauth_tokens WHERE tenant_id=? AND integration_id=?",
+                    (self.tenant_id, integration_id),
+                ).fetchall():
+                    names.update(str(item or "") for item in row)
+            if not self.may_delete_credentials:
+                return {"used": sorted(names - set(not_allowed(db, self.tenant_id, names)) - {""}), "exclusive": [], "shared": [], "can_delete": False}
+        credentials = CredentialService(self.store)
+        used = sorted(name for name in names if name and credentials.get_status(name)["configured"])
+        shared = [name for name in used if credentials.references(name, limit=1, without=(self.tenant_id, integration_id))]
+        return {"used": used, "exclusive": [name for name in used if name not in shared], "shared": shared, "can_delete": True}
 
     def preview(self, integration_id: str) -> dict[str, Any]:
         integration = self.management.integrations.get(integration_id)
@@ -177,7 +200,7 @@ class IntegrationRemovalService:
                 "disable_lines_blocked_reasons": ["Bundled integrations are part of Lynewright. Disable them instead."],
                 "lines": [], "connections": [], "mappings": {}, "runner_tokens": 0,
                 "stored_wheel": None, "media": [], "settings": False, "settings_fields": [],
-                "credentials": {"used": [], "exclusive": [], "shared": []},
+                "credentials": {"used": [], "exclusive": [], "shared": [], "can_delete": self.may_delete_credentials},
                 "listed_package": False,
             }
 
@@ -238,28 +261,6 @@ class IntegrationRemovalService:
                             "stored_as": str(metadata.get("stored_as") or ""),
                         })
 
-        credentials = CredentialService(self.store)
-        known_names = {str(item.get("name")) for item in credentials.list_metadata()}
-        used_names: set[str] = set()
-        for connection in connections:
-            used_names.update(str(item) for item in connection.get("credential_refs", []) if str(item) in known_names)
-        with self.store.connection() as db:
-            if _table_exists(db, "platform_integration_oauth_tokens"):
-                for row in db.execute(
-                    "SELECT access_credential_ref,refresh_credential_ref FROM platform_integration_oauth_tokens WHERE tenant_id=? AND integration_id=?",
-                    (self.tenant_id, integration_id),
-                ).fetchall():
-                    used_names.update(str(row[name]) for name in ("access_credential_ref", "refresh_credential_ref") if str(row[name] or "") in known_names)
-        used_names.update(value for value in _walk_strings(configuration) if value in known_names)
-        exclusive: list[str] = []
-        shared: list[str] = []
-        for name in sorted(used_names):
-            references = credentials.references(name)
-            other_references = [
-                item for item in references
-                if integration_id not in str(item.get("label") or "")
-            ]
-            (shared if other_references else exclusive).append(name)
 
         listed_name = str(integration.get("source_distribution") or "")
         listed = bool(listed_name) and listed_name.casefold() in {
@@ -288,7 +289,7 @@ class IntegrationRemovalService:
             "settings": bool(configuration.get("settings")),
             "settings_fields": sorted(str(key) for key in configuration.get("settings", {}) if isinstance(key, str))
                 if isinstance(configuration.get("settings"), dict) else [],
-            "credentials": {"used": sorted(used_names), "exclusive": exclusive, "shared": shared},
+            "credentials": self._credentials(integration, connections),
             "listed_package": listed, "distribution": listed_name if listed else "",
             "runner_instruction": "Stop and remove this integration's runner container using your deployment tools.",
         }
@@ -297,6 +298,9 @@ class IntegrationRemovalService:
         self, integration_id: str, *, confirm_name: str,
         disable_using_lines: bool = False, delete_exclusive_credentials: bool = False,
     ) -> dict[str, Any]:
+        if delete_exclusive_credentials and not self.may_delete_credentials:
+            raise PlatformOperationError(
+                "Only an administrator of this server can delete stored credentials. Remove the integration without this choice.")
         preview = self.preview(integration_id)
         if preview["bundled"]:
             raise PlatformConflictError("Bundled integrations are part of Lynewright. Disable them instead.")

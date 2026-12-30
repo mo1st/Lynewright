@@ -37,6 +37,12 @@ _PROFILE_RE = re.compile(r"^profile:([1-9][0-9]*)$")
 # Providers that authenticate without a stored key.
 _KEYLESS_PROVIDERS = {"codex", "gemini_cli", "opencode", "antigravity", "mock"}
 
+# The slots of Lynewright itself.
+_CORE_SLOTS = (
+    ("integration_drafter", "Integration drafter", "Drafts declarative integration files from operator supplied documentation."),
+    ("idea_builder", "Idea builder", "Turns an idea in plain words into an app or a line. Without it, the integration drafter or the AI of the server is used."),
+)
+
 
 class ModelSlotNotConfigured(ValueError):
     pass
@@ -109,17 +115,18 @@ def active_model_slots(contributions: Any) -> list[dict[str, Any]]:
     so the caller passes it in. ``None`` (no registry available) means no slots.
     """
     slots = discover_model_slots(contributions) if contributions is not None else []
-    key = slot_key("lynewright.core", "integration_drafter")
-    if not any(item.get("slot_key") == key for item in slots):
-        slots.append({
-            "slot_key": key,
-            "integration_id": "lynewright.core",
-            "integration_name": "Lynewright",
-            "slot_id": "integration_drafter",
-            "kind": "text",
-            "label": "Integration drafter",
-            "description": "Drafts declarative integration files from operator supplied documentation.",
-        })
+    for slot_id, label, description in _CORE_SLOTS:
+        key = slot_key("lynewright.core", slot_id)
+        if not any(item.get("slot_key") == key for item in slots):
+            slots.append({
+                "slot_key": key,
+                "integration_id": "lynewright.core",
+                "integration_name": "Lynewright",
+                "slot_id": slot_id,
+                "kind": "text",
+                "label": label,
+                "description": description,
+            })
     return sorted(slots, key=lambda item: (item["integration_name"], item["label"]))
 
 
@@ -303,6 +310,12 @@ def _resolve_fallback(
 
 
 _IMAGE_CAPABLE = "OpenAI, OpenAI-compatible, Gemini or Codex"
+_IMAGE_PROVIDERS = frozenset({"openai", "openai_compatible", "gemini", "codex"})
+
+
+def provider_has_adapter(provider: str) -> bool:
+    """Whether a saved provider of this kind can make pictures for a slot."""
+    return provider in _IMAGE_PROVIDERS
 
 
 def saved_provider_settings(

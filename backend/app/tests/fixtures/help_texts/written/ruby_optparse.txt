@@ -1,0 +1,7 @@
+Usage: report [options] FILE
+    -f, --format FORMAT              Format of the report (html, text)
+    -t, --title=TITLE                Title of the report
+    -I, --include PATH               Add a folder, may be used more than once
+        --[no-]toc                   Write a table of contents
+    -j, --jobs N                     Number of jobs
+    -h, --help                       Show this message

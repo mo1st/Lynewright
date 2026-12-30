@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from app.config import get_settings
 from app.models.tenant import TenantCreate, TenantDefaultProject, TenantProjectCreate, TenantProjectRead, TenantRead
 from app.security import require_tenant_context, require_tenant_role, require_user
 from app.services.application_logging import log_event
@@ -19,6 +20,9 @@ def read_tenants(user: dict = Depends(require_user)) -> list[dict]:
 
 @router.post("", response_model=TenantRead, status_code=status.HTTP_201_CREATED)
 def add_tenant(payload: TenantCreate, user: dict = Depends(require_user)) -> dict:
+    # Whoever makes a workspace becomes its owner, so this is not for every guest of the server.
+    if user.get("role") != "admin" and not user.get("synthetic") and not get_settings().users_create_workspaces:
+        raise HTTPException(status_code=403, detail="Only an administrator of this server can create a workspace.")
     try:
         return create_tenant(
             name=payload.name,

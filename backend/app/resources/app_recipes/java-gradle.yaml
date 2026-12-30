@@ -1,0 +1,76 @@
+format: lynewright-app-recipe/1
+id: java-gradle
+name: Java or Kotlin (Gradle)
+priority: 100
+detect_files: [build.gradle, build.gradle.kts, settings.gradle, settings.gradle.kts]
+build_image: docker.io/library/gradle:9-jdk21
+run_image: docker.io/library/eclipse-temurin:21-jre
+default_version: "21"
+versions:
+  "17": {build_image: "docker.io/library/gradle:9-jdk17", run_image: "docker.io/library/eclipse-temurin:17-jre"}
+  "21": {build_image: "docker.io/library/gradle:9-jdk21", run_image: "docker.io/library/eclipse-temurin:21-jre"}
+  "25": {build_image: "docker.io/library/gradle:9-jdk25", run_image: "docker.io/library/eclipse-temurin:25-jre"}
+version_files:
+  # A toolchain is an exact wish, because Gradle would otherwise try to download that Java.
+  build.gradle: '(?:JavaLanguageVersion\.of\(|jvmToolchain\()\s*(\d+)'
+  build.gradle.kts: '(?:JavaLanguageVersion\.of\(|jvmToolchain\()\s*(\d+)'
+environment:
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -Djava.io.tmpdir=/tmp
+variants:
+  - id: gradle
+    when_files: []
+    build_hosts: [repo.maven.apache.org, repo1.maven.org, plugins.gradle.org, plugins-artifacts.gradle.org]
+    fetch:
+      # Two small tasks are added from outside: one downloads every package, one collects the result.
+      - argv:
+          - sh
+          - -c
+          - |
+            mkdir -p /work/home && cat > /work/home/lynewright.gradle <<'END'
+            allprojects { p ->
+              p.tasks.register('lynewrightFetch') {
+                doLast {
+                  (p.configurations.toList() + p.buildscript.configurations.toList()).findAll { it.canBeResolved }.each { c ->
+                    c.incoming.artifactView { lenient(true) }.files.files
+                  }
+                }
+              }
+              p.afterEvaluate {
+                if (!p.plugins.hasPlugin('java')) return
+                def whole = p.tasks.findByName('bootJar') ?: p.tasks.findByName('shadowJar')
+                def main = whole ?: p.tasks.getByName('jar')
+                def first = whole != null || p.plugins.hasPlugin('application') || p.rootProject.allprojects.size() == 1
+                p.tasks.register('lynewrightCollect', Copy) {
+                  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+                  into '/work/out'
+                  if (first) from(main) { rename { 'app.jar' } }
+                  from(p.tasks.getByName('jar')) { into 'lib' }
+                  from(p.configurations.getByName('runtimeClasspath')) { into 'lib' }
+                }
+              }
+            }
+            END
+      # Gradle has to run the build script of the project to know what to download. It reaches only the package servers.
+      - &fetch
+        argv:
+          - sh
+          - -c
+          - |
+            p="${HTTPS_PROXY:-${https_proxy:-}}"; p="${p#*://}"; p="${p%/}"
+            if [ -n "$p" ]; then set -- "-Dhttps.proxyHost=${p%:*}" "-Dhttps.proxyPort=${p##*:}" "-Dhttp.proxyHost=${p%:*}" "-Dhttp.proxyPort=${p##*:}"; fi
+            exec gradle --no-daemon --console=plain --init-script /work/home/lynewright.gradle "$@" lynewrightFetch
+        environment: &gradle
+          GRADLE_USER_HOME: /work/cache/gradle
+          GRADLE_OPTS: -Duser.home=/work/home -Dorg.gradle.vfs.watch=false -Dorg.gradle.configuration-cache=false -Dorg.gradle.java.installations.auto-download=false -Dkotlin.compiler.execution.strategy=in-process
+    build:
+      - argv: [gradle, --no-daemon, --console=plain, --offline, --init-script, /work/home/lynewright.gradle, lynewrightCollect]
+        environment: *gradle
+starts:
+  - {when_file: "**/*.java|**/*.kt", when_text: '^@SpringBootApplication', argv: [java, -jar, /app/.out/app.jar], environment: {SERVER_PORT: "{port}", SERVER_ADDRESS: 0.0.0.0}}
+  - {when_file: "**/*.java", when_text: '\bstatic\s+(?:final\s+)?void\s+main\s*\(', argv: [java, -cp, "/app/.out/lib/*:/app/.out/app.jar", "{module}"], kind: command, environment: {MICRONAUT_SERVER_PORT: "{port}"}}
+  - {when_file: "**/*.kt", when_text: '^(?:suspend\s+)?fun\s+main\s*\(', argv: [java, -cp, "/app/.out/lib/*:/app/.out/app.jar", "{module}Kt"], kind: command, environment: {MICRONAUT_SERVER_PORT: "{port}"}}
+limits: {memory_mb: 768, build_memory_mb: 2560, build_minutes: 30}
+notes: >-
+  Gradle can only learn what to download by running the build script of the project. That happens with the allowed package servers
+  as the only network and without any secret. Everything is then built without network. The Gradle of the image is used, not the
+  one that a wrapper script would download. Android apps are not supported.

@@ -485,6 +485,16 @@ class IntegrationHTTP(_Facade):
         not already reach through its own connection profile.
         """
         self._allow("network:use")
+        if str(url).startswith("lynewright-app://"):
+            # An app of this project. The relay checks that this integration is the one of the app.
+            from app.services.apps_calls import connection_request
+
+            if internal_endpoint_ref:
+                raise PlatformValidationError("The address of an app cannot name an internal endpoint.")
+            return connection_request(
+                self._sdk._media.store, tenant_id=self._sdk.tenant_id, project_id=self._sdk.project_id,
+                integration_id=self._sdk.integration_id, connection_id=self._sdk.connection_id, url=url, method=method,
+                headers=headers, params=params, json_body=json_body, content=content, max_bytes=max_bytes)
         return self._sdk._http.request(
             url, method=method, headers=headers, params=params, json_body=json_body,
             content=content, max_bytes=max_bytes, timeout_seconds=timeout_seconds,

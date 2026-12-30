@@ -1,0 +1,17 @@
+Cut a sound file into pieces
+
+Usage: snip [OPTIONS] --length <SECONDS> <INPUT> [NAMES]...
+
+Arguments:
+  <INPUT>     Sound file to read
+  [NAMES]...  Names of the pieces
+
+Options:
+  -l, --length <SECONDS>   Length of one piece
+  -f, --format <FORMAT>    Format of the pieces [default: wav] [possible values: wav, mp3, flac]
+  -d, --out-dir <DIR>      Folder for the pieces [env: SNIP_DIR=] [default: .]
+      --gain <DB>          Louder or quieter [default: 0]
+  -t, --tag <KEY=VALUE>    Add a tag (can be used multiple times)
+  -v, --verbose...         More messages
+  -h, --help               Print help
+  -V, --version            Print version

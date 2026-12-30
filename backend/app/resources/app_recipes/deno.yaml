@@ -1,0 +1,33 @@
+format: lynewright-app-recipe/1
+id: deno
+name: Deno (JavaScript or TypeScript)
+priority: 120
+detect_files: [deno.json, deno.jsonc, deno.lock]
+build_image: docker.io/denoland/deno:debian-2.9.10
+run_image: docker.io/denoland/deno:debian-2.9.10
+environment:
+  DENO_DIR: "/app/.lw/deno"
+  DENO_NO_UPDATE_CHECK: "1"
+variants:
+  # A project without packages. Nothing is downloaded, so no website is allowed.
+  - id: alone
+    when_files: ["@alone"]
+  - id: deno
+    when_files: []
+    build_hosts: [jsr.io, npm.jsr.io, deno.land, registry.npmjs.org, esm.sh]
+    fetch:
+      # Reads the programs and downloads what they import. Nothing is started.
+      - argv:
+          - sh
+          - -c
+          - |
+            deno install || exit 1
+            for f in main.ts server.ts mod.ts app.ts index.ts src/main.ts src/server.ts main.js server.js; do
+              if [ -f "$f" ]; then deno cache "$f" || exit 1; fi
+            done
+        environment: {DENO_DIR: .lw/deno, DENO_NO_UPDATE_CHECK: "1", NO_COLOR: "1"}
+starts:
+  - {when_file: "deno.json|deno.jsonc", when_text: '"start"\s*:\s*"', argv: [deno, task, start]}
+  - {when_file: "main.ts|server.ts|app.ts|index.ts|src/main.ts|src/server.ts|main.js|server.js", argv: [deno, run, --cached-only, --no-prompt, --allow-net, --allow-env, --allow-read, --allow-sys, --allow-write=/tmp, "{file}"]}
+notes: >-
+  What the main file imports is downloaded before. An import that is only put together while the program runs is not found.

@@ -83,6 +83,10 @@
       "required": ["operation_id", "status_operation_id"],
       "properties": {
         "operation_id": {"type": "string", "minLength": 1, "maxLength": 200},
+        "more_operation_ids": {
+          "type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 200},
+          "description": "Further operations that start work and are followed with the same status operation."
+        },
         "status_operation_id": {"type": "string", "minLength": 1, "maxLength": 200},
         "job_id_path": {"type": "string", "minLength": 1, "maxLength": 200, "default": "job_id"},
         "status_argument_path": {"type": "string", "minLength": 1, "maxLength": 200, "default": "path.job_id"}

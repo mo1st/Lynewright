@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+from itertools import islice
 import json
 import re
 import secrets
@@ -30,11 +31,16 @@ from app.services.platform_services import (
     PlatformValidationError,
     HTTPService,
 )
+from app.services.yaml_bounds import load_yaml
 
 
 FORMAT = "lynewright-integration/1"
 LYNEWRIGHT_VERSION = "0.1.0"
 MAX_FILE_BYTES = 1_000_000
+# A file that repeats nothing never gets longer than twice its size when it is written out.
+MAX_WRITTEN_CHARS = 3 * MAX_FILE_BYTES
+# Nobody reads more faults than this, and a file full of them must not keep the server busy.
+MOST_ERRORS = 100
 _SCHEMA_PATH = Path(__file__).resolve().parents[1] / "schemas" / "integration-file.schema.json"
 _SENSITIVE_KEY = re.compile(
     r"password|token|secret|api[_-]?key|apikey|authorization|bearer|client_secret|private_key",
@@ -100,8 +106,8 @@ class IntegrationFileService:
         if len(data) > MAX_FILE_BYTES:
             raise PlatformValidationError("Integration file exceeds the 1 MiB limit.")
         try:
-            return yaml.load(data.decode("utf-8-sig"), Loader=_UniqueKeyLoader)
-        except (UnicodeDecodeError, yaml.YAMLError) as exc:
+            return load_yaml(data.decode("utf-8-sig"), most=MAX_WRITTEN_CHARS, loader=_UniqueKeyLoader)
+        except (ValueError, yaml.YAMLError) as exc:
             raise PlatformValidationError(f"Integration file could not be parsed: {exc}") from exc
 
     @staticmethod
@@ -114,7 +120,7 @@ class IntegrationFileService:
     def validate(self, value: Any) -> list[str]:
         errors: list[str] = []
         validator = jsonschema.Draft202012Validator(self.schema(), format_checker=jsonschema.FormatChecker())
-        for error in sorted(validator.iter_errors(value), key=lambda item: (list(map(str, item.absolute_path)), item.message)):
+        for error in sorted(islice(validator.iter_errors(value), MOST_ERRORS), key=lambda item: (list(map(str, item.absolute_path)), item.message)):
             path = ".".join(str(part) for part in error.absolute_path) or "$"
             errors.append(f"{path}: {error.message}")
         errors.extend(self.secret_errors(value))
@@ -164,6 +170,8 @@ class IntegrationFileService:
         errors: list[str] = []
 
         def walk(item: Any, path: tuple[str, ...] = (), sensitive_parent: bool = False) -> None:
+            if len(errors) >= MOST_ERRORS:
+                return
             if isinstance(item, dict):
                 for key, nested in item.items():
                     text_key = str(key)
@@ -215,6 +223,8 @@ class IntegrationFileService:
                     operation_id = str(async_declaration.get(key) or "")
                     if operation_id not in declared:
                         errors.append(f"async.{key}: must reference an operation declared in operations.")
+                if any(str(item) not in declared for item in async_declaration.get("more_operation_ids") or []):
+                    errors.append("async.more_operation_ids: must reference operations declared in operations.")
         if kind == "openapi" and isinstance(value.get("openapi"), dict):
             inline = value["openapi"].get("inline")
             if isinstance(inline, dict):

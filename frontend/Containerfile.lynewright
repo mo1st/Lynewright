@@ -1,11 +1,11 @@
-FROM node:24-alpine AS build
+FROM docker.io/library/node:24-alpine AS build
 WORKDIR /dashboard
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM nginx:alpine
+FROM docker.io/library/nginx:alpine
 ARG LYNEWRIGHT_REVISION
 RUN test "${#LYNEWRIGHT_REVISION}" -eq 40 && case "$LYNEWRIGHT_REVISION" in *[!0-9a-f]*) exit 1;; esac && mkdir -p /lynewright && printf '%s\n' "$LYNEWRIGHT_REVISION" > /lynewright/REVISION
 LABEL org.opencontainers.image.revision=$LYNEWRIGHT_REVISION

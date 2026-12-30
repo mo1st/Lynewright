@@ -1,0 +1,13 @@
+Usage: notes [options] [command]
+
+Keep notes
+
+Options:
+  -V, --version             output the version number
+  -h, --help                display help for command
+
+Commands:
+  add [options] <text>      add a note
+  list|ls [options]         show all notes
+  start-server              start the web server
+  help [command]            display help for command

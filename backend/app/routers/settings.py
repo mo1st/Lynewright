@@ -22,6 +22,8 @@ from app.models.settings import (
     CredentialDeletePayload,
     CredentialDeleteResponse,
     CredentialMetadata,
+    CredentialWorkspace,
+    CredentialWorkspacesPayload,
     BackupSettingsPayload,
     BackupSettingsRead,
 )
@@ -40,7 +42,7 @@ from app.services.platform_services import (
 )
 from app.services.platform_models import CredentialSetInput
 from app.services.source_resource_limits import SourceResourceLimits
-from app.services import runtime_limits
+from app.services import credential_access, runtime_limits
 from app.services.backup_service import (
     get_backup_settings, get_backup_status, list_local_backups, run_backup_now,
     save_backup_settings, test_backup_destination, verify_remote_backup,
@@ -99,6 +101,27 @@ def credential_references(
 ) -> list[dict[str, str]]:
     """Return non-secret consumers so operators can detach credentials safely."""
     return CredentialService().references(name)
+
+
+@router.get("/credentials/{name}/workspaces", response_model=list[CredentialWorkspace])
+def credential_workspaces(name: str = Path(..., pattern=r"^[A-Za-z][A-Za-z0-9_.-]{0,127}$")) -> list[dict]:
+    """The workspaces, and which of them may name this credential themselves. An administrator of the server always may."""
+    try:
+        return credential_access.workspaces_of(CredentialService().store, name)
+    except PlatformServiceError as exc:
+        raise _credential_error(exc) from exc
+
+
+@router.put("/credentials/{name}/workspaces", response_model=list[CredentialWorkspace])
+def allow_credential_workspaces(
+    payload: CredentialWorkspacesPayload,
+    name: str = Path(..., pattern=r"^[A-Za-z][A-Za-z0-9_.-]{0,127}$"),
+    user: dict[str, Any] = Depends(require_admin_token),
+) -> list[dict]:
+    try:
+        return credential_access.allow_workspaces(CredentialService().store, name, payload.tenant_ids, actor=f"user:{user.get('id') or 'administrator'}")
+    except PlatformServiceError as exc:
+        raise _credential_error(exc) from exc
 
 
 @router.delete("/credentials/{name}", response_model=CredentialDeleteResponse)

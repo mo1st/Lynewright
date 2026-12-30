@@ -1,0 +1,67 @@
+id: tracker
+name: Tracker with charts
+about: >-
+  Your own numbers over time: stock, money, weight, sport, habits. Add a number in seconds and see charts, sums, goals and warnings.
+  Everything is private.
+kind: app
+language: python
+needs: []
+strong:
+  en: [track, tracker, tracking, stock, inventory, expense*, spending, budget, habit*, weight, workout*, diary, log book, logbook]
+  ar: [متابعة, مخزون, مصاريف, ميزانية, عادات, وزن]
+  fr: [suivi, suivre, stock*, dépenses, budget, habitudes, poids]
+  es: [seguimiento, inventario, gastos, presupuesto, hábitos, habitos, peso]
+  de: [lagerbestand, bestand, ausgaben, budget, gewohnheit*, gewicht, haushaltsbuch, verfolgen, tagebuch]
+words:
+  en: [number*, chart*, record*, measure*, goal*, over time, daily, money, count, running low, hours, temperature, energy]
+  ar: [أرقام, رسم بياني, سجل, هدف, مال]
+  fr: [chiffres, graphique*, objectif*, argent, mesure*]
+  es: [números, gráfico*, objetivo*, dinero, medir]
+  de: [zahlen, diagramm*, ziel*, geld, messen, stunden]
+questions:
+  - {id: title, text: "What is the heading?", type: text, limit: 120, default: "{{name}}"}
+  - id: way
+    text: How do the numbers belong together?
+    type: choice
+    default: latest
+    choices:
+      - {id: latest, text: "The newest number counts, for example a weight or a temperature"}
+      - {id: add, text: "Add and take away: the total counts, for example a stock"}
+      - {id: sum, text: "The sum over a time counts, for example money spent or hours of sport"}
+  - id: things
+    text: What do you want to follow?
+    help: You can add more at any time in the app.
+    type: table
+    least: 0
+    most: 200
+    columns:
+      - {id: name, text: Name, type: text, limit: 80, required: true}
+      - {id: unit, text: Unit, type: text, limit: 20}
+      - {id: low, text: Warn me at, type: number}
+      - {id: goal, text: Goal, type: number}
+  - {id: thing_word, text: "What is one of them called?", type: text, limit: 40, more: true, default: "@item", example: Product}
+  - {id: things_word, text: "What are several of them called?", type: text, limit: 40, more: true, default: "@items", example: Products}
+rules:
+  - {rule: different, table: things, column: name}
+settings:
+  title: "{{title}}"
+  way: "{{way}}"
+  things: "{{things}}"
+  thing_word: "{{thing_word}}"
+  things_word: "{{things_word}}"
+presets:
+  - id: stock
+    text: A stock with warnings
+    words: {en: [stock, inventory, running low], ar: [مخزون], fr: [stock*], es: [inventario], de: [lagerbestand, bestand]}
+    answers: {way: add}
+  - id: money
+    text: Money that is spent
+    words: {en: [expense*, spending, budget, money], ar: [مصاريف, ميزانية, مال], fr: [dépenses, budget, argent], es: [gastos, presupuesto, dinero], de: [ausgaben, budget, geld, haushaltsbuch]}
+    answers: {way: sum}
+  - id: habit
+    text: Habits and sport
+    words: {en: [habit*, workout*], ar: [عادات], fr: [habitudes], es: [hábitos, habitos], de: [gewohnheit*]}
+    answers: {way: sum}
+checks:
+  - {text: "The app answers, and strangers see no numbers.", request: {method: GET, path: /}, expect: {status: [200, 303, 401]}}
+  - {text: The records are closed for strangers., request: {method: GET, path: /records.csv}, expect: {status: [303, 401, 403]}}

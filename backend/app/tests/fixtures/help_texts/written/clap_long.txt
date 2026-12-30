@@ -1,0 +1,36 @@
+Search through text files.
+
+This program reads each file line by line.
+
+Usage: look [OPTIONS] <PATTERN> [PATH]...
+
+Arguments:
+  <PATTERN>
+          The text to look for.
+
+          It can be a regular expression.
+
+  [PATH]...
+          Files to search
+
+Options:
+  -c, --colour <WHEN>
+          When to use colours
+
+          [default: auto]
+
+          Possible values:
+          - auto:   Only on a terminal
+          - always: Always
+          - never:  Never
+
+  -m, --max-count <NUM>
+          Stop after this number of lines
+
+      --replace <TEXT>
+          Replace each match with this text.
+
+          For example -r or --word in the text is no option here.
+
+  -h, --help
+          Print help (see a summary with '-h')

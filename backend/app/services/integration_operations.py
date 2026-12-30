@@ -162,6 +162,8 @@ def _materialize_media_uploads(
     result = dict(arguments)
     for path in upload_fields:
         marker = _media_path_get(result, path)
+        if marker is None:
+            continue           # Whether a file is required was checked against the input schema.
         if not isinstance(marker, str) or not marker.startswith("lynewright-upload://"):
             raise PlatformValidationError(
                 f"Upload argument {'.'.join(path)} must be a managed media reference from a previous line stage."
@@ -833,8 +835,11 @@ class IntegrationOperationCatalog:
                             "transport": "openapi", "integration": integration, "connection": connection,
                             "operation": operation, "definition": self._schema_definition_openapi(operation),
                         }
-                        if isinstance(async_declaration, dict) and async_declaration.get("operation_id") == operation.get("operation_id"):
-                            entry["async_config"] = dict(async_declaration)
+                        if isinstance(async_declaration, dict) and operation.get("operation_id") in {
+                                async_declaration.get("operation_id"), *(async_declaration.get("more_operation_ids") or [])}:
+                            entry["async_config"] = {
+                                key: item for key, item in async_declaration.items() if key != "more_operation_ids"
+                            } | {"operation_id": operation.get("operation_id")}
                         result[operation_id] = entry
                     for stored in service.openapi_contract_mappings(integration["id"], str(connection["id"])):
                         try:
@@ -1374,8 +1379,16 @@ class IntegrationOperationCatalog:
             invocation_context=context,
         )
         media_refs: list[dict[str, Any]] = []
+        largest = 10_000_000
+        if origin.scheme == "lynewright-app":
+            from execution_contracts.apps import MAX_CALL_BYTES
+            largest = MAX_CALL_BYTES
         for url, item in targets:
             target = urlsplit(url)
+            if origin.scheme == "lynewright-app" and (not target.scheme or target.scheme in {"http", "https"}):
+                # Inside its container an app does not know its own address, so only the path of a link counts.
+                url = f"lynewright-app://{origin.hostname}/{target.path.lstrip('/')}" + (f"?{target.query}" if target.query else "")
+                target = urlsplit(url)
             same_origin = (
                 target.scheme.lower() == origin.scheme.lower()
                 and (target.hostname or "").lower() == (origin.hostname or "").lower()
@@ -1391,7 +1404,7 @@ class IntegrationOperationCatalog:
                 if str(connection.get("origin_kind") or "") == "internal_endpoint" else ""
             )
             response = sdk.http.request(
-                url, method="GET", max_bytes=10_000_000, timeout_seconds=30,
+                url, method="GET", max_bytes=largest, timeout_seconds=30,
                 internal_endpoint_ref=endpoint_ref,
             )
             if int(response.get("status_code") or 0) != 200:
@@ -1405,7 +1418,7 @@ class IntegrationOperationCatalog:
                 body=response.get("body") or b"",
                 name=name,
                 content_type=content_type,
-                max_bytes=10_000_000,
+                max_bytes=largest,
                 integration_id=str(integration.get("id") or ""),
             )
             media_id = str(stored.get("id") or "")
@@ -1569,6 +1582,7 @@ class IntegrationOperationCatalog:
     def operations_for_lines(self, actor: Any, *, project_id: str) -> list[dict[str, Any]]:
         """Return authorized catalogue operations with line-builder metadata."""
         result = []
+        readers: dict[str, Any] = {}
         for operation_id, entry in self._entries(actor, project_id).items():
             descriptor = self._descriptor(operation_id, entry)
             public = descriptor.public()
@@ -1576,6 +1590,8 @@ class IntegrationOperationCatalog:
             if entry.get("transport") in {"openapi", "openapi_mapping"}:
                 operation = entry.get("operation") or {}
                 public["description"] = str(operation.get("description") or operation.get("summary") or "")
+                if not public.get("output_schema"):
+                    public["output_schema"] = self._openapi_answer(entry, readers)
             elif entry.get("transport") == "mcp":
                 public["description"] = f"Approved MCP mapping: {entry['mapping'].get('tool_name', '')}"
             elif entry.get("transport") == "service":
@@ -1589,6 +1605,21 @@ class IntegrationOperationCatalog:
                 public["description"] = str(entry.get("description") or "")
             result.append(public)
         return sorted(result, key=lambda item: (item["kind"], item["contract"], item["operation"], item["operation_id"]))
+
+    @staticmethod
+    def _openapi_answer(entry: dict[str, Any], readers: dict[str, Any]) -> dict[str, Any] | None:
+        """The shape of the answer from the API description, so a later step can offer its fields."""
+        from app.services.integration_openapi import IntegrationOpenAPIClient
+
+        integration = entry["integration"]
+        key = str(integration["id"])
+        try:
+            if key not in readers:
+                document = (integration.get("configuration") or {}).get("manual", {}).get("document")
+                readers[key] = IntegrationOpenAPIClient(document, None)  # It only reads the description.
+            return readers[key].answer_schema(str((entry.get("operation") or {}).get("operation_id") or ""))
+        except Exception:
+            return None
 
     def describe(self, actor: Any, *, project_id: str, operation_id: str) -> dict[str, Any]:
         return self.resolve_operation(actor, project_id=project_id, operation_id=operation_id)["descriptor"]

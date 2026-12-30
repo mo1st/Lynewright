@@ -9,6 +9,13 @@ New here? Read [Get started](getting-started.md), then try the [Demos](demos.md)
 - [Example lines](examples.md): complete lines for monitoring, reports, website checks, documents and advertising.
 - [Questions and problems](faq.md): short answers.
 
+## Apps
+
+- [Apps](apps.md): from an idea or a GitHub project to a program that runs, without writing code.
+- [App helper](../apphelper/README.md): the part that builds and runs apps, with all its settings.
+- [Languages](../backend/app/resources/app_recipes/README.md): add a language with one file.
+- [Installers](../installers/README.md): a file to double-click for Windows, and one for macOS.
+
 ## Lines
 
 - [Production lines](lines.md): every kind of step, passing data on, lists, reviews.
@@ -44,5 +51,5 @@ New here? Read [Get started](getting-started.md), then try the [Demos](demos.md)
 
 - [Make it yours](make-it-yours.md): everything you can change, and where.
 - [Interface standard](design-system.md): the design rules of the dashboard.
-- How it is built: [staged installs](architecture/controlled-integration-staging.md), [managed deployment](architecture/managed-integration-deployment.md), [source workers](architecture/managed-source-workers.md).
+- How it is built: [apps](architecture/apps.md), [staged installs](architecture/controlled-integration-staging.md), [managed deployment](architecture/managed-integration-deployment.md), [source workers](architecture/managed-source-workers.md).
 - [Contributing](../CONTRIBUTING.md): run the project and its tests.

@@ -4,12 +4,38 @@ Changes that users or contributors will notice.
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-31
+
+The [second release](https://github.com/mo1st/Lynewright/releases/tag/v0.2.0).
+
 ### Added
 
+- **Apps.** Lynewright builds and runs whole programs from a GitHub project or from files: Python, JavaScript and TypeScript, Go, Rust, Java and Kotlin, PHP, Ruby, .NET and plain web pages. You see the plan first and say yes. Each app runs closed off, starts again after a crash, and keeps its old version when a new one fails. A language is one settings file. See `docs/apps.md`.
+- **Start from an idea.** One sentence becomes a working app or line, with ready-made apps for common wishes and an AI for the rest, if you connected one.
+- The **app helper**, a small program for the computer that runs apps (Linux, or Windows with WSL). See `apphelper/README.md`.
+- Tools made by themselves: from the help text of a command-line program, the functions of a Python library, and the routes of a web program. Every option is a normal form field.
+- Forms for every kind of step in the line editor, and a file box to choose or upload a file in a step and in **Start run**. A new **Ask a person** step shows the result of the step before it. JSON is still there under **For experts: the line as JSON**.
+- Easier installers (`installers/`): a double-click on Windows, one short line in Terminal on the Mac. They are new and have not run on many computers yet.
+- 21 tools for assistants: `apps.*` and `ideas.*`.
 - A guide to finding projects on GitHub and joining several of them in one line ([Combine projects](docs/combine-projects.md)), with six goals and real projects. The front page starts with it.
 - A guide to [isolation, resources and errors](docs/isolation-resources-errors.md): how projects are kept apart, which limits you can set, what happens when something fails, and what is missing.
 - Two more example lines: launch a product with several projects, and watch the ads.
 - A short film on the front page that shows the idea.
+
+### Changed
+
+- `install.sh` uses Podman when Docker is installed but not started. The services start again after a restart of the computer.
+- Only an administrator of the server creates workspaces and decides which workspaces may use a stored credential. Existing connections keep working. See [Credentials and workspaces](docs/users-and-sign-in.md#credentials-and-workspaces).
+
+### Fixed
+
+- Removing an integration could delete stored credentials that it only mentioned, also for people who are not administrators of the server. Now only an administrator can delete credentials there, and only those that the integration really used alone.
+- A hostile API description or integration file can no longer stop the server.
+- The container files name their images in full, so an install with Podman on Ubuntu works.
+- Pictures from an AI provider work for every provider that can make them.
+- A file that is stored already can be given to a tool by its id. Before, the form offered it and the server refused it.
+- Later steps can choose the fields that a web API answers. Before, the form did not know them.
+- A failed job of a command-line program shows what the program wrote.
 
 ## 0.1.0 - 2026-12-29
 

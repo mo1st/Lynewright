@@ -20,6 +20,9 @@ cat > "$fake_bin/docker" <<'SH'
 if [ "$1" = compose ] && [ "$2" = version ]; then
     exit 0
 fi
+if [ "$1" = info ]; then
+    exit "${LYNEWRIGHT_FAKE_DOCKER_STOPPED:-0}"
+fi
 if [ "$1" = compose ]; then
     printf '%s|%s\n' "$PWD" "$*" >> "${LYNEWRIGHT_FAKE_COMPOSE_LOG:?}"
     case "$2" in
@@ -209,6 +212,29 @@ build_line=$(grep -n -F "$outside_dir|compose build" "$compose_log" | cut -d: -f
 up_line=$(grep -n -F "$outside_dir|compose up" "$compose_log" | cut -d: -f1)
 [ "$build_line" -lt "$up_line" ] || fail 'compose started the stack before building the images.'
 grep -Fqx "Stop: change to $outside_dir and run docker compose down." "$test_root/outside-cwd.out" || fail 'the stop instructions did not name the actual Compose command.'
+
+# A Docker that does not answer: Podman is used when it is there, else the reason is clear.
+other_bin=$test_root/other-bin
+stopped_dir=$home/docker-stopped
+podman_log=$test_root/podman.log
+mkdir -p "$other_bin"
+cat > "$other_bin/podman" <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >> "${LYNEWRIGHT_FAKE_COMPOSE_LOG:?}"
+SH
+chmod +x "$other_bin/podman"
+PATH=$other_bin:$fake_bin:$PATH HOME=$home LYNEWRIGHT_FAKE_DOCKER_STOPPED=1 LYNEWRIGHT_DIR=$stopped_dir LYNEWRIGHT_REPO_URL=$source_url LYNEWRIGHT_REF=main LYNEWRIGHT_FAKE_COMPOSE_LOG=$podman_log sh "$fixture/install.sh" > "$test_root/docker-stopped.out" 2>&1 || fail 'a stopped Docker stopped the install although Podman was there.'
+grep -Fqx 'compose up -d --force-recreate' "$podman_log" || fail 'Podman was not used instead of a stopped Docker.'
+only_docker=$test_root/only-docker
+mkdir -p "$only_docker"
+for tool in sh git id dirname mkdir grep sed awk tr cat rm mv chmod od openssl env; do
+    real_tool=$(command -v "$tool" || true)
+    [ -z "$real_tool" ] || ln -s "$real_tool" "$only_docker/$tool"
+done
+if PATH=$fake_bin:$only_docker HOME=$home LYNEWRIGHT_FAKE_DOCKER_STOPPED=1 LYNEWRIGHT_DIR=$stopped_dir LYNEWRIGHT_REPO_URL=$source_url LYNEWRIGHT_REF=main LYNEWRIGHT_FAKE_COMPOSE_LOG=$podman_log sh "$fixture/install.sh" > "$test_root/docker-only.out" 2>&1; then
+    fail 'the install went on although Docker does not answer.'
+fi
+grep -F 'Docker is installed but does not answer' "$test_root/docker-only.out" >/dev/null || fail 'the message about a stopped Docker is missing.'
 
 cleanup_failure_dir=$home/cleanup-failure
 PATH=$fake_bin:$PATH HOME=$home LYNEWRIGHT_DIR=$cleanup_failure_dir LYNEWRIGHT_REPO_URL=$source_url LYNEWRIGHT_REF=main sh "$fixture/install.sh" --no-start > "$test_root/cleanup-failure-install.out"

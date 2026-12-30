@@ -26,6 +26,8 @@ def unpinned_images(root: Path = ROOT) -> dict[str, list[str]]:
     """Base images without a digest, per build file. Build arguments and earlier stages are not images."""
     found: dict[str, list[str]] = {}
     for path in sorted([*root.rglob("Containerfile*"), *root.rglob("Dockerfile*")]):
+        if path.name.lower() in {"containerfile.py", "dockerfile.py"}:  # A program, on a disk that ignores upper case.
+            continue
         if not path.is_file() or _SKIPPED_FOLDERS & set(path.relative_to(root).parts):
             continue
         stages: set[str] = set()

@@ -1,0 +1,26 @@
+# Questions that every app starter has. `first` come at the beginning of the form, `last` at its end.
+first:
+  - {id: name, text: "What is it called?", type: text, limit: 60, example: Garden club}
+last:
+  - id: language
+    text: In which language are its texts?
+    type: language
+    default: en
+    help: The menus and buttons are ready in English, Arabic, French, Spanish and German. In another language you see them in English and can change them below.
+  - {id: colour, text: "Which colour should it have?", type: colour, default: "#2f6f5e", more: true}
+  - {id: foot, text: "A line at the bottom of every page", type: text, more: true, example: "Open every day from 9 to 17"}
+  - id: texts
+    text: Your own words for menus and buttons
+    type: table
+    more: true
+    most: 60
+    help: The name of a text is found in the file words.json of the app. For most people nothing is needed here.
+    columns:
+      - {id: key, text: Name of the text, type: text, required: true}
+      - {id: value, text: Your words, type: long_text, required: true}
+settings:
+  name: "{{name}}"
+  language: "{{language}}"
+  colour: "{{colour}}"
+  foot: "{{foot}}"
+  texts: "{{texts|pairs}}"

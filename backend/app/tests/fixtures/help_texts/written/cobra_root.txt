@@ -1,0 +1,18 @@
+Site builds small web sites.
+
+Usage:
+  site [command]
+
+Available Commands:
+  build       Build the site
+  completion  Generate the autocompletion script for the specified shell
+  help        Help about any command
+  render      Render one page
+  serve       Start a local web server
+  remove      Remove a page
+
+Flags:
+  -h, --help      help for site
+  -v, --version   version for site
+
+Use "site [command] --help" for more information about a command.

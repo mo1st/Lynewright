@@ -1,0 +1,177 @@
+{
+ "demo_foreach_line": {
+  "stages": [
+   {
+    "id": "list",
+    "kind": "operation",
+    "contract": "lynewright.demo.writer",
+    "operation": "list",
+    "args_template": {}
+   },
+   {
+    "id": "each",
+    "kind": "for_each",
+    "items": "{{stages.list.output.items}}",
+    "contract": "lynewright.demo.writer",
+    "operation": "process",
+    "input": {
+     "value": "{{item.value}}"
+    },
+    "concurrency": 1,
+    "on_item_error": "continue"
+   },
+   {
+    "id": "review",
+    "kind": "gate:review",
+    "items_template": "{{stages.each.items}}"
+   },
+   {
+    "id": "notify",
+    "kind": "notify",
+    "message_template": "Completed {{stages.each.output.succeeded}} items."
+   }
+  ]
+ },
+ "demo_line": {
+  "stages": [
+   {
+    "id": "write",
+    "kind": "operation",
+    "contract": "lynewright.demo.writer",
+    "operation": "write",
+    "args_template": {
+     "topic": "{{run.vars.topic}}"
+    }
+   },
+   {
+    "id": "review",
+    "kind": "gate:review",
+    "items_template": [
+     {
+      "id": "draft",
+      "label": "Draft note",
+      "caption": "{{stages.write.output.text}}"
+     }
+    ]
+   },
+   {
+    "id": "format",
+    "kind": "async_operation",
+    "contract": "lynewright.demo.formatter",
+    "operation": "format",
+    "args_template": {
+     "topic": "{{run.vars.topic}}",
+     "text": "{{stages.write.output.text}}"
+    },
+    "status_operation": {
+     "contract": "lynewright.demo.formatter",
+     "operation": "status"
+    },
+    "status_args_template": {
+     "job_id": "{{stages.format.output.job_id}}"
+    },
+    "async_ref_path": "job_id",
+    "status_ref_field": "job_id"
+   },
+   {
+    "id": "notify",
+    "kind": "notify",
+    "title": "Demo line complete",
+    "message_template": "{{stages.format.output.formatted}}"
+   }
+  ]
+ },
+ "demo_media_line": {
+  "stages": [
+   {
+    "id": "imager",
+    "kind": "operation",
+    "contract": "lynewright.demo.imager",
+    "operation": "generate",
+    "args_template": {}
+   },
+   {
+    "id": "review",
+    "kind": "gate:review",
+    "items_template": [
+     {
+      "id": "demo-image",
+      "label": "Generated PNG",
+      "caption": "The next stages will inspect this file by link and by upload.",
+      "media_refs": "{{stages.imager.output.media_refs}}"
+     }
+    ]
+   },
+   {
+    "id": "inspect_link",
+    "kind": "operation",
+    "contract": "lynewright.demo.inspector",
+    "operation": "inspect_link",
+    "args_template": {
+     "media_url": "{{stages.imager.output.media_refs.0.url}}"
+    }
+   },
+   {
+    "id": "inspect_upload",
+    "kind": "operation",
+    "contract": "lynewright.demo.inspector",
+    "operation": "inspect_upload",
+    "args_template": {
+     "media_file": "{{stages.imager.output.media_refs.0}}"
+    }
+   },
+   {
+    "id": "notify",
+    "kind": "notify",
+    "title": "Demo media inspection complete",
+    "message_template": "PNG SHA-256: {{stages.inspect_upload.output.sha256}}"
+   }
+  ]
+ },
+ "demo_pages_line": {
+  "stages": [
+   {
+    "id": "check",
+    "label": "Check the pages",
+    "kind": "operation",
+    "contract": "lynewright.demo.writer",
+    "operation": "check_pages",
+    "args_template": {}
+   },
+   {
+    "id": "slow",
+    "label": "Keep the slow ones",
+    "kind": "map",
+    "items": "{{stages.check.output.pages}}",
+    "fields": {
+     "id": "{{item.page}}",
+     "label": "{{item.page}}",
+     "caption": "{{item.finding}}",
+     "seconds": "{{item.seconds}}"
+    },
+    "where": {
+     "path": "seconds",
+     "op": ">",
+     "value": 3
+    },
+    "sort": {
+     "path": "seconds",
+     "order": "desc"
+    }
+   },
+   {
+    "id": "review",
+    "kind": "gate:review",
+    "label": "Your decision",
+    "items_template": "{{stages.slow.output.items}}"
+   },
+   {
+    "id": "notify",
+    "kind": "notify",
+    "label": "Tell the result",
+    "title": "Demo page check complete",
+    "message_template": "Slowest page: {{stages.slow.output.items.0.label}}. {{stages.slow.output.items.0.caption}}"
+   }
+  ]
+ }
+}

@@ -14,13 +14,15 @@ import type { IntegrationManagementSummary } from "../types";
 import { Badge, Banner, Button, Checkbox, CopyField, Dialog, EmptyState, FormField, Input, KeyValue, PageHeader, Select, StatusBadge, Switch, Table, Tabs, Textarea, useToast, type TableColumn } from "../components/ui";
 import { HeldBadge, HeldBanner, HoldButton } from "../components/production/HoldControls";
 import { RunFailureCard, TelegramQuestion } from "../components/production/RunFacts";
+import { FileChooser } from "../components/production/FileChooser";
+import { fileStartValues } from "../components/production/line-editor/SchemaFields";
 import { AssistantQuestion } from "../components/production/AssistantQuestion";
 import TypedMediaPreview, { previewKind } from "../components/production/TypedMediaPreview";
 import { OperatorApprovalsPanel } from "../components/operator/OperatorApprovalsPanel";
 import styles from "./ProductionAreas.module.css";
 
 type ProductionPageProps = { projectId: string; projectName: string; projectLoading?: boolean };
-type VarsRow = { key: string; value: string; kind: "text" | "number" | "boolean"; needed?: boolean };
+type VarsRow = { key: string; value: string; kind: "text" | "number" | "boolean" | "file"; needed?: boolean };
 const ACTIVE = new Set(["queued", "running", "waiting"]);
 
 function object(value: unknown): Record<string, unknown> { return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}; }
@@ -34,9 +36,10 @@ function statusTone(value: string): "neutral" | "success" | "warning" | "danger"
 }
 function stageTitle(stage: ProductionStage): string { return str(stage.label || stage.title) || statusLabel(str(stage.id).replaceAll("-", " ")); }
 /** One row for each value the line cannot run without, or one empty row. A nested name needs an object, which this form cannot make. */
-function startRows(line: ProductionLine): VarsRow[] {
+function startRows(line: ProductionLine, operations: ProductionOperation[]): VarsRow[] {
+  const files = fileStartValues(line.definition.stages as Parameters<typeof fileStartValues>[0], operations);
   const needed = (line.inputs?.required ?? []).filter((item) => !item.name.includes("."));
-  return needed.length ? needed.map((item) => ({ key: item.name, value: "", kind: "text", needed: true })) : [{ key: "", value: "", kind: "text" }];
+  return needed.length ? needed.map((item) => ({ key: item.name, value: "", kind: files.has(item.name) ? "file" : "text", needed: true })) : [{ key: "", value: "", kind: "text" }];
 }
 function routeForLine(lineId: string): string { return `/lines/${encodeURIComponent(lineId)}`; }
 function routeForRun(runId: string): string { return `/runs/${encodeURIComponent(runId)}`; }
@@ -195,7 +198,7 @@ export function LineDetailPage({ lineId, projectId, projectName }: ProductionPag
   const shownProject = projects.find((item) => item.project_id === line.project_id)?.name || (line.project_id && line.project_id !== projectId ? line.project_id : projectName);
   const runColumns = runTableColumns({ withLine: false });
   return <div className={styles.page}>
-    <PageHeader title={line.name} description={[shownProject, runs[0]?.version_label, `${stages.length} ${stages.length === 1 ? "step" : "steps"}`].filter(Boolean).join(" · ")} primaryAction={<Button onClick={() => { setVars(startRows(line)); setStartOpen(true); }} disabled={!line.enabled} icon={<Play size={16} />}>Start run</Button>} secondaryAction={<div className={styles.actionGroup}><Badge tone={line.enabled ? "success" : "neutral"}>{line.enabled ? "On" : "Switched off"}</Badge><HeldBadge state={line} /><HoldButton state={line} subject="line" busy={busy} error={error} onHold={(reason, includeActive) => changeHold(() => productionLinesApi.holdLine(line.id, reason, includeActive), "Line held.")} onRelease={() => void changeHold(() => productionLinesApi.releaseLine(line.id), "Line released. Its waiting runs go on.")} /><Button variant="secondary" onClick={() => navigate(`/lines?line_id=${encodeURIComponent(line.id)}&edit=1`)}>Edit</Button><details className={styles.moreMenu}><summary>More <ChevronDown size={14} /></summary><div role="menu"><Button variant="danger" role="menuitem" onClick={() => void removeLine()}>Remove line</Button></div></details></div>} />
+    <PageHeader title={line.name} description={[shownProject, runs[0]?.version_label, `${stages.length} ${stages.length === 1 ? "step" : "steps"}`].filter(Boolean).join(" · ")} primaryAction={<Button onClick={() => { setVars(startRows(line, operations)); setStartOpen(true); }} disabled={!line.enabled} icon={<Play size={16} />}>Start run</Button>} secondaryAction={<div className={styles.actionGroup}><Badge tone={line.enabled ? "success" : "neutral"}>{line.enabled ? "On" : "Switched off"}</Badge><HeldBadge state={line} /><HoldButton state={line} subject="line" busy={busy} error={error} onHold={(reason, includeActive) => changeHold(() => productionLinesApi.holdLine(line.id, reason, includeActive), "Line held.")} onRelease={() => void changeHold(() => productionLinesApi.releaseLine(line.id), "Line released. Its waiting runs go on.")} /><Button variant="secondary" onClick={() => navigate(`/lines?line_id=${encodeURIComponent(line.id)}&edit=1`)}>Edit</Button><details className={styles.moreMenu}><summary>More <ChevronDown size={14} /></summary><div role="menu"><Button variant="danger" role="menuitem" onClick={() => void removeLine()}>Remove line</Button></div></details></div>} />
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     <HeldBanner state={line} subject="line" />
     <section className={styles.stepper} aria-label="Line stages" tabIndex={0}>{stages.map((stage, index) => {
@@ -209,8 +212,8 @@ export function LineDetailPage({ lineId, projectId, projectName }: ProductionPag
     <Dialog open={startOpen} title="Start a run" description={vars.some((item) => item.needed) ? `${line.name} needs the values below.` : line.inputs?.required.length === 0 ? `${line.name} needs no values. You can start it now.` : `Add values for ${line.name}. Leave a row blank to omit it.`} onClose={() => setStartOpen(false)} footer={<><Button variant="secondary" onClick={() => setStartOpen(false)}>Cancel</Button><Button type="submit" form="line-start-form" busy={busy}>Start run</Button></>}>
       <form id="line-start-form" className={styles.variableForm} onSubmit={(event) => void startRun(event)}>{vars.map((item, index) => <div className={styles.variableRow} key={index}>
         <FormField label="Name" htmlFor={`line-var-name-${index}`}><Input id={`line-var-name-${index}`} value={item.key} onChange={(event) => setVars((current) => current.map((row, i) => i === index ? { ...row, key: event.target.value } : row))} placeholder="input_name" /></FormField>
-        <FormField label="Type" htmlFor={`line-var-kind-${index}`}><Select id={`line-var-kind-${index}`} value={item.kind} onChange={(event) => setVars((current) => current.map((row, i) => i === index ? { ...row, kind: event.target.value as VarsRow["kind"], value: event.target.value === "boolean" ? "true" : "" } : row))}><option value="text">Text</option><option value="number">Number</option><option value="boolean">True or false</option></Select></FormField>
-        <FormField label="Value" htmlFor={`line-var-value-${index}`}>{item.kind === "boolean" ? <Select id={`line-var-value-${index}`} value={item.value || "true"} onChange={(event) => setVars((current) => current.map((row, i) => i === index ? { ...row, value: event.target.value } : row))}><option value="true">True</option><option value="false">False</option></Select> : <Input id={`line-var-value-${index}`} type={item.kind === "number" ? "number" : "text"} step={item.kind === "number" ? "any" : undefined} value={item.value} required={item.needed || item.kind === "number"} onChange={(event) => setVars((current) => current.map((row, i) => i === index ? { ...row, value: event.target.value } : row))} />}</FormField>
+        <FormField label="Type" htmlFor={`line-var-kind-${index}`}><Select id={`line-var-kind-${index}`} value={item.kind} onChange={(event) => setVars((current) => current.map((row, i) => i === index ? { ...row, kind: event.target.value as VarsRow["kind"], value: event.target.value === "boolean" ? "true" : "" } : row))}><option value="text">Text</option><option value="number">Number</option><option value="boolean">True or false</option><option value="file">File</option></Select></FormField>
+        <FormField label="Value" htmlFor={`line-var-value-${index}`}>{item.kind === "boolean" ? <Select id={`line-var-value-${index}`} value={item.value || "true"} onChange={(event) => setVars((current) => current.map((row, i) => i === index ? { ...row, value: event.target.value } : row))}><option value="true">True</option><option value="false">False</option></Select> : item.kind === "file" ? <FileChooser id={`line-var-value-${index}`} label={`File for ${item.key || "this value"}`} projectId={line.project_id || projectId} value={item.value} required onChange={(value) => setVars((current) => current.map((row, i) => i === index ? { ...row, value } : row))} /> : <Input id={`line-var-value-${index}`} type={item.kind === "number" ? "number" : "text"} step={item.kind === "number" ? "any" : undefined} value={item.value} required={item.needed || item.kind === "number"} onChange={(event) => setVars((current) => current.map((row, i) => i === index ? { ...row, value: event.target.value } : row))} />}</FormField>
         <Button variant="ghost" size="sm" onClick={() => setVars((current) => current.filter((_, i) => i !== index))} disabled={vars.length === 1}>Remove</Button>
       </div>)}<Button variant="secondary" size="sm" onClick={() => setVars((current) => [...current, { key: "", value: "", kind: "text" }])}>Add variable</Button>{error ? <p className={styles.error} role="alert">{error}</p> : null}</form>
     </Dialog>

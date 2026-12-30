@@ -121,14 +121,32 @@ is_lynewright_checkout "$install_dir" || fail 'the downloaded repository does no
 mkdir -p "$install_dir/data/packages"
 
 compose_driver=
+docker_waits=0
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-    compose_driver=docker
+    # A Docker that is installed but does not answer must not win over a working Podman.
+    if [ "$no_start" -eq 1 ] || docker info >/dev/null 2>&1; then
+        compose_driver=docker
+    else
+        docker_waits=1
+    fi
+fi
+if [ -n "$compose_driver" ]; then
+    :
 elif command -v podman >/dev/null 2>&1 && podman compose version >/dev/null 2>&1; then
     compose_driver=podman
 elif command -v podman-compose >/dev/null 2>&1; then
     compose_driver=podman-compose
+elif [ "$docker_waits" -eq 1 ]; then
+    fail 'Docker is installed but does not answer. Start Docker, or allow this account to use it, then retry.'
 else
     fail 'Docker Compose, Podman Compose, or podman-compose is required. Install one, then retry.'
+fi
+
+if [ "$compose_driver" = podman-compose ]; then
+    # podman-compose 1.0 ignores profiles and some health checks.
+    case "$(podman-compose --version 2>/dev/null || true)" in
+        *' 1.0.'*|*' 0.'*) printf '%s\n' 'Warning: this podman-compose is old and may not start Lynewright. If it stops here, install the package docker-compose-v2 and start podman.socket.' >&2 ;;
+    esac
 fi
 
 compose() (

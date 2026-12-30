@@ -32,6 +32,10 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python -m pytest app/tests
+      - name: App helper
+        run: python -m pytest apphelper/tests/test_units.py apphelper/tests/test_setup.py
+        env:
+          PYTHONPATH: ${{ github.workspace }}
       - name: Testkit
         run: python -m pytest testkit/tests
       - name: OpenAPI starter (including Lynewright tests)
@@ -85,9 +89,11 @@ jobs:
           echo "$RUNNER_TEMP/shellcheck-v${shellcheck_version}" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/shellcheck-v${shellcheck_version}/shellcheck" --version
       - name: ShellCheck installer scripts
-        run: shellcheck install.sh uninstall.sh tools/install/test_install.sh
+        run: shellcheck install.sh uninstall.sh tools/install/test_install.sh installers/tests/test_unix.sh installers/macos/Install-Lynewright.command installers/set-version.sh apphelper/setup.sh
       - name: Installer behavior tests
-        run: sh tools/install/test_install.sh
+        run: |
+          sh tools/install/test_install.sh
+          bash installers/tests/test_unix.sh
       - name: Installer smoke host import guard
         run: python3 tools/install/test_ci_smoke.py
       - name: Install and sign in through the one-line flow
@@ -176,6 +182,14 @@ jobs:
               exit 1
             fi
           done
+  windows-installer:
+    # With a stand-in for WSL: nothing is installed.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Windows installer tests
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File installers\tests\test_windows.ps1
   dependencies:
     # Known-vulnerable production and development dependencies fail CI here.
     runs-on: ubuntu-latest

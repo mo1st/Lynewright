@@ -259,6 +259,11 @@ def test_run_subject_prefers_the_picked_option():
     ("for_each failed because every item failed.", "every item"),
     ("Integration execution did not succeed: failed (execution exec_1; PlatformOperationError)", "refused the job"),
     ("Integration execution did not succeed: failed", "gave no reason"),
+    ("Integration execution did not succeed: failed (execution exec_1; job j1)", "gave no reason"),
+    ("Integration execution did not succeed: failed (execution exec_1; job j1; The page is empty.)", "failed: “The page is empty.”"),
+    ("Integration execution did not succeed: failed (execution exec_1; job j1; The program ended with code 1. It wrote:\na.yaml:2: schema timeout)",
+     "ended with code 1 and wrote: “a.yaml:2: schema timeout”"),
+    ("Integration execution did not succeed: failed (execution exec_1; job j1; The program ended with code 3.)", "code 3 and wrote nothing"),
 ])
 def test_known_failures_have_a_plain_cause(error, expected):
     from app.services.run_failure_channel import explain_failure

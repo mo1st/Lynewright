@@ -17,4 +17,4 @@ where = ["."]
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["schemas/*.json", "integrations/**/data/**/*.json", "resources/runner/Containerfile.integration", "resources/catalogue-release-key.pub"]
+app = ["schemas/*.json", "integrations/**/data/**/*.json", "resources/runner/Containerfile.integration", "resources/catalogue-release-key.pub", "resources/app_functions/*.py", "resources/app_recipes/*", "resources/app_starters/**/*"]

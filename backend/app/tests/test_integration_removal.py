@@ -188,12 +188,14 @@ def test_removal_preview_only_offers_exclusive_integration_credentials_for_delet
         db.execute("INSERT INTO platform_credentials(name,kind,encrypted_secret) VALUES('exclusive_ref','token','ciphertext')")
         db.execute(
             "UPDATE platform_extensions SET configuration_json=? WHERE id=?",
-            (json.dumps({"credential_ref": "shared_ref", "private_credential_ref": "exclusive_ref"}), "lynewright.integration.credential-owner"),
+            (json.dumps({"credential_ref": "shared_ref", "hook": {"credential_ref": "exclusive_ref"}, "note": "text_ref"}), "lynewright.integration.credential-owner"),
         )
+        db.execute("INSERT INTO platform_credentials(name,kind,encrypted_secret) VALUES('text_ref','token','ciphertext')")
     connections = ConnectionProfileService(store, registry=registry, endpoint_validator=lambda _url: {})
     contributions = ContributionRegistry(registry, connections=connections)
-    management = IntegrationManagementService(registry, connections, contributions, actor_id="admin-1")
+    management = IntegrationManagementService(registry, connections, contributions, actor_id="admin-1", server_admin=True)
     preview = IntegrationRemovalService(management).preview("lynewright.integration.credential-owner")
+    assert preview["credentials"]["used"] == ["exclusive_ref", "shared_ref"]
     assert preview["credentials"]["shared"] == ["shared_ref"]
     assert preview["credentials"]["exclusive"] == ["exclusive_ref"]
     db.close()

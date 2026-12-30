@@ -1,0 +1,70 @@
+id: quiz
+name: Quiz or survey
+about: >-
+  Questions with answers to choose or to write. A quiz shows the points and the right answers. A survey collects opinions. You see all
+  results with bars and can download them.
+kind: app
+language: python
+needs: []
+strong:
+  en: [quiz, quizzes, survey*, poll, polls, questionnaire*, feedback form, exam, vote, voting, trivia]
+  ar: [اختبار, استبيان, مسابقة, استطلاع, تصويت]
+  fr: [quiz, sondage*, questionnaire*, enquête*, vote*]
+  es: [quiz, encuesta*, cuestionario*, votación*, examen]
+  de: [quiz, umfrage*, fragebogen, abstimmung*, prüfung*, rätsel]
+words:
+  en: [question*, answer*, results, points, opinion*, feedback, test, learn, students, score, satisfied, satisfaction]
+  ar: [سؤال, أسئلة, نتائج, نقاط, رأي, آراء, طلاب]
+  fr: [question*, réponse*, résultats, points, avis, élèves]
+  es: [pregunta*, respuesta*, resultados, puntos, opinión, opiniones, alumnos]
+  de: [frage*, antwort*, ergebnis*, punkte, meinung*, schüler*]
+questions:
+  - id: kind
+    text: What should it be?
+    type: choice
+    default: quiz
+    choices: [{id: quiz, text: A quiz with right answers and points}, {id: survey, text: A survey that asks for opinions}]
+  - {id: title, text: "What is the title?", type: text, limit: 120, default: "{{name}}"}
+  - {id: intro, text: "What should people read first?", type: long_text, limit: 1000, example: "Ten questions about trees. It takes three minutes."}
+  - id: questions
+    text: Your questions
+    type: table
+    required: true
+    least: 1
+    most: 60
+    columns:
+      - {id: question, text: Question, type: text, limit: 300, required: true}
+      - {id: answers, text: "Answers to choose from, separated by commas (empty: people write their own)", type: list, limit: 200}
+      - {id: right, text: The right answer (only for a quiz), type: text, limit: 200}
+      - {id: note, text: "Explanation, shown with the result", type: long_text, limit: 1000}
+      - {id: required, text: Must be answered, type: yes_no, default: true}
+  - {id: ask_name, text: "Should people write their name?", type: yes_no, default: false}
+  - {id: show_results, text: "May people see what others answered after a survey?", type: yes_no, default: false, more: true, when: {question: kind, is: survey}}
+  - {id: button, text: Words on the button, type: text, limit: 40, more: true, default: "@finish"}
+  - {id: thanks, text: "What do people read after a survey?", type: long_text, more: true, default: "@answers_saved", when: {question: kind, is: survey}}
+  - {id: text_good, text: Text for a very good result, type: text, limit: 200, more: true, default: "@result_good", when: {question: kind, is: quiz}}
+  - {id: text_middle, text: Text for a good result, type: text, limit: 200, more: true, default: "@result_middle", when: {question: kind, is: quiz}}
+  - {id: text_low, text: Text for a low result, type: text, limit: 200, more: true, default: "@result_low", when: {question: kind, is: quiz}}
+rules:
+  - {rule: different, table: questions, column: question}
+  - {rule: one_of, table: questions, column: right, other: answers, say: 'The right answer of "{question}" must be one of its answers.'}
+settings:
+  kind: "{{kind}}"
+  title: "{{title}}"
+  intro: "{{intro}}"
+  questions: "{{questions}}"
+  ask_name: "{{ask_name}}"
+  show_results: "{{show_results}}"
+  button: "{{button}}"
+  thanks: "{{thanks}}"
+  text_good: "{{text_good}}"
+  text_middle: "{{text_middle}}"
+  text_low: "{{text_low}}"
+presets:
+  - id: survey
+    text: A survey
+    words: {en: [survey*, poll, polls, questionnaire*, feedback*, opinion*, vote, voting, satisf*], ar: [استبيان, استطلاع, تصويت, رأي, آراء], fr: [sondage*, enquête*, avis], es: [encuesta*, opinión, opiniones], de: [umfrage*, fragebogen, meinung*, abstimmung*]}
+    answers: {kind: survey}
+checks:
+  - {text: The questions open., request: {method: GET, path: /}, expect: {status: 200, contains: "{{title}}"}}
+  - {text: The results are closed for strangers., request: {method: GET, path: /owner/results.csv}, expect: {status: [303, 401, 403]}}

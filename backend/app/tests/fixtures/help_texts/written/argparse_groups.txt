@@ -1,0 +1,23 @@
+usage: train.py [-h] --data DATA [--epochs EPOCHS] [--rate RATE]
+                [--layers N [N ...]] [--device {cpu,cuda}] [--mixed | --no-mixed]
+                [--verbose] [-o OUT]
+                model [extra ...]
+
+Train a small model.
+
+positional arguments:
+  model                 name of the model
+  extra                 further words
+
+options:
+  -h, --help            show this help message and exit
+  --data DATA           path to the training file (*.csv)
+  --epochs EPOCHS       number of epochs (default: 10)
+  --rate RATE           learning rate (default: 0.01)
+  --layers N [N ...]    sizes of the layers
+  --device {cpu,cuda}   where to compute (default: cpu)
+  --mixed, --no-mixed   use mixed precision (default: False)
+  --verbose, -v         more output
+
+output:
+  -o OUT, --out OUT     file to save the model to (default: model.bin)

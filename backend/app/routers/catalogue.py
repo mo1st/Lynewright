@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.security import require_tenant_role
 from app.services.catalogue import CatalogueError, CatalogueService
+from app.services.credential_access import is_server_admin
 from app.services.platform_services import (
     PlatformConflictError, PlatformNotFoundError, PlatformOperationError,
     PlatformServiceError, PlatformValidationError,
@@ -46,7 +47,7 @@ def _staging_service(context: dict, project_id: str, client_id: str):
     tenant_id = str(context["tenant_id"])
     require_project_in_tenant(tenant_id=tenant_id, project_id=project_id)
     return IntegrationInstallRequests(
-        management_service(tenant_id, str(context.get("user_id") or "admin")),
+        management_service(tenant_id, str(context.get("user_id") or "admin"), server_admin=is_server_admin(context)),
         project_id=project_id, client_id=client_id,
     )
 

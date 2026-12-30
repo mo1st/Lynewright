@@ -58,7 +58,7 @@ def test_connection_profile_keeps_code_credentials_and_scope_separate(connection
         credential_refs=["mock.primary"],
         project_id="project-a",
         configuration={"region": "eu-west"},
-        metadata={"purpose": "test"},
+        metadata={"purpose": "test"}, server_admin=True,
     )
 
     assert profile["integration_id"] == "lynewright.integration.mock-http"
@@ -88,7 +88,7 @@ def test_connections_validate_parent_credentials_endpoint_and_non_secret_configu
         connections.create("lynewright.integration.missing", name="Missing")
     with pytest.raises(PlatformValidationError, match="credential references"):
         connections.create(
-            "lynewright.integration.mock-http", name="Missing credential", credential_refs=["missing.primary"]
+            "lynewright.integration.mock-http", name="Missing credential", credential_refs=["missing.primary"], server_admin=True
         )
     with pytest.raises(PlatformValidationError, match="reference credentials"):
         connections.create(

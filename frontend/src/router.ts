@@ -4,7 +4,9 @@ import { GUIDE_NAV, ADMIN_ASSISTANTS_NAV, ADMIN_SETTINGS_EXTRA_NAV, ADMIN_SETTIN
 export type DashboardRoute = { path: string; page: AreaPage; componentFile: string; label: string };
 export const ROUTES: DashboardRoute[] = [
   { path: "/overview", page: "overview", componentFile: "pages/Overview.tsx", label: "Overview" },
+  { path: "/start", page: "start", componentFile: "pages/Start.tsx", label: "Start from an idea" },
   { path: "/lines", page: "lines", componentFile: "pages/ProductionAreas.tsx", label: "Lines" },
+  { path: "/apps", page: "apps", componentFile: "pages/Apps.tsx", label: "Apps" },
   { path: "/runs", page: "runs", componentFile: "pages/ProductionAreas.tsx", label: "Runs" },
   { path: "/reviews", page: "reviews", componentFile: "pages/ProductionAreas.tsx", label: "Reviews" },
   { path: "/integrations", page: "integrations", componentFile: "pages/Integrations.tsx", label: "Integrations" },
@@ -42,11 +44,14 @@ export function resolveRoute(location: Pick<Location, "pathname" | "search" | "h
     : null;
   const dynamicLine = location.pathname.match(/^\/lines\/([^/]+)$/);
   const dynamicRun = location.pathname.match(/^\/runs\/([^/]+)$/);
+  const dynamicApp = location.pathname.match(/^\/apps\/([^/]+)\/?$/);
   const dynamicIntegration = location.pathname.match(/^\/integrations\/([^/]+)(?:\/([^/]+))?\/?$/);
   const dynamicRoute: DashboardRoute | null = dynamicLine
     ? { path: "/lines", page: "lines", componentFile: "pages/ProductionAreas.tsx", label: "Line detail" }
     : dynamicRun
       ? { path: "/runs", page: "runs", componentFile: "pages/ProductionAreas.tsx", label: "Run detail" }
+      : dynamicApp
+        ? { path: "/apps", page: "apps", componentFile: "pages/Apps.tsx", label: "App" }
       : dynamicIntegration
         ? { path: "/integrations", page: "integrations", componentFile: "pages/Integrations.tsx", label: "Integration detail" }
       : null;
@@ -62,6 +67,7 @@ export function resolveRoute(location: Pick<Location, "pathname" | "search" | "h
   }
   if (dynamicLine) params.id = decodeURIComponent(dynamicLine[1]);
   if (dynamicRun) params.id = decodeURIComponent(dynamicRun[1]);
+  if (dynamicApp) params.id = decodeURIComponent(dynamicApp[1]);
   if (dynamicIntegration) params.id = decodeURIComponent(dynamicIntegration[1]);
   if (dynamicIntegration?.[2]) params.section = decodeURIComponent(dynamicIntegration[2]);
   return { ...route, params, canonicalUrl: `${route.path}${location.search}${location.hash}` };

@@ -121,6 +121,8 @@ class Settings:
     catalogue_file_max_bytes: int = 1_048_576
     catalogue_wheel_max_bytes: int = 100 * 1024 * 1024
     install_policy: str = "confirm"
+    # Whether people who do not administer the server may create workspaces of their own.
+    users_create_workspaces: bool = False
     # Line waits: pacing and limit of async status checks, and human decision stages.
     line_poll_interval_seconds: float = 2.0
     line_poll_interval_max_seconds: float = 30.0
@@ -274,6 +276,7 @@ def get_settings() -> Settings:
         catalogue_file_max_bytes=min(_integer("LYNEWRIGHT_CATALOGUE_FILE_MAX_BYTES", 1_048_576, minimum=1), 1_048_576),
         catalogue_wheel_max_bytes=min(_integer("LYNEWRIGHT_CATALOGUE_WHEEL_MAX_BYTES", 100 * 1024 * 1024, minimum=1), 100 * 1024 * 1024),
         install_policy=install_policy,
+        users_create_workspaces=_boolean("LYNEWRIGHT_USERS_CREATE_WORKSPACES"),
         line_poll_interval_seconds=_number("LYNEWRIGHT_LINE_POLL_INTERVAL_SECONDS", 2.0),
         line_poll_interval_max_seconds=_number("LYNEWRIGHT_LINE_POLL_INTERVAL_MAX_SECONDS", 30.0),
         line_poll_interval_multiplier=_number("LYNEWRIGHT_LINE_POLL_INTERVAL_MULTIPLIER", 1.5, minimum=1.0),

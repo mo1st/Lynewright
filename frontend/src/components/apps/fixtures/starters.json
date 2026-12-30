@@ -1,0 +1,2015 @@
+{
+ "starters": [
+  {
+   "id": "calculator",
+   "name": "Calculator",
+   "about": "Visitors fill in a few fields and see a result at once: a price offer, a material need, a comparison. You write the formulas like in a spreadsheet.",
+   "kind": "app",
+   "needs": [],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "title",
+     "text": "What is the title?",
+     "type": "text",
+     "limit": 120,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "intro",
+     "text": "What should people read first?",
+     "type": "long_text",
+     "example": "Find out how much paint your room needs.",
+     "limit": 600,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "fields",
+     "text": "What do people fill in?",
+     "type": "table",
+     "columns": [
+      {
+       "id": "label",
+       "text": "Field",
+       "type": "text",
+       "limit": 80,
+       "required": true
+      },
+      {
+       "id": "type",
+       "text": "Kind",
+       "type": "choice",
+       "default": "number",
+       "choices": [
+        {
+         "id": "number",
+         "text": "Number"
+        },
+        {
+         "id": "choice",
+         "text": "One of several choices"
+        },
+        {
+         "id": "yes_no",
+         "text": "Yes or no"
+        }
+       ]
+      },
+      {
+       "id": "unit",
+       "text": "Unit",
+       "type": "text",
+       "limit": 20
+      },
+      {
+       "id": "default",
+       "text": "Value at the start",
+       "type": "text",
+       "limit": 80
+      },
+      {
+       "id": "choices",
+       "text": "Choices with their number, separated by commas, for example: Small = 10, Large = 25",
+       "type": "list",
+       "limit": 120
+      },
+      {
+       "id": "min",
+       "text": "Smallest value",
+       "type": "number"
+      },
+      {
+       "id": "max",
+       "text": "Largest value",
+       "type": "number"
+      },
+      {
+       "id": "help",
+       "text": "Short explanation",
+       "type": "text",
+       "limit": 200
+      },
+      {
+       "id": "name",
+       "text": "Name in the formulas",
+       "type": "text",
+       "limit": 40,
+       "more": true
+      }
+     ],
+     "least": 1,
+     "most": 30,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "results",
+     "text": "What is calculated?",
+     "type": "table",
+     "help": "Write a formula with the names of the fields, for example: Length * Width + if(Express, 20, 0). You can use + - * / ( ), if, min, max, round, floor, ceil and sqrt.",
+     "columns": [
+      {
+       "id": "label",
+       "text": "Result",
+       "type": "text",
+       "limit": 80,
+       "required": true
+      },
+      {
+       "id": "formula",
+       "text": "Formula",
+       "type": "text",
+       "limit": 500,
+       "required": true
+      },
+      {
+       "id": "unit",
+       "text": "Unit",
+       "type": "text",
+       "limit": 20
+      },
+      {
+       "id": "decimals",
+       "text": "Digits after the point",
+       "type": "number",
+       "whole": true,
+       "min": 0,
+       "max": 6
+      }
+     ],
+     "least": 1,
+     "most": 20,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "button_text",
+     "text": "Words on a button below the result",
+     "type": "text",
+     "example": "Ask for an offer",
+     "limit": 40,
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "button_link",
+     "text": "Where this button leads",
+     "type": "url",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "note",
+     "text": "A small note below",
+     "type": "long_text",
+     "example": "All results are estimates.",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "calculate",
+     "text": "Words on the calculate button",
+     "type": "text",
+     "limit": 40,
+     "required": false,
+     "more": true,
+     "default": "Calculate"
+    },
+    {
+     "id": "result_title",
+     "text": "Heading above the result",
+     "type": "text",
+     "limit": 80,
+     "required": false,
+     "more": true,
+     "default": "Result"
+    },
+    {
+     "id": "language",
+     "text": "In which language are its texts?",
+     "type": "language",
+     "help": "The menus and buttons are ready in English, Arabic, French, Spanish and German. In another language you see them in English and can change them below.",
+     "required": false,
+     "more": false,
+     "default": "en",
+     "choices": [
+      {
+       "id": "en",
+       "text": "English"
+      },
+      {
+       "id": "ar",
+       "text": "العربية"
+      },
+      {
+       "id": "fr",
+       "text": "Français"
+      },
+      {
+       "id": "es",
+       "text": "Español"
+      },
+      {
+       "id": "de",
+       "text": "Deutsch"
+      },
+      {
+       "id": "",
+       "text": "Another language"
+      }
+     ]
+    },
+    {
+     "id": "colour",
+     "text": "Which colour should it have?",
+     "type": "colour",
+     "required": false,
+     "more": true,
+     "default": "#2f6f5e"
+    },
+    {
+     "id": "foot",
+     "text": "A line at the bottom of every page",
+     "type": "text",
+     "example": "Open every day from 9 to 17",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "texts",
+     "text": "Your own words for menus and buttons",
+     "type": "table",
+     "help": "The name of a text is found in the file words.json of the app. For most people nothing is needed here.",
+     "columns": [
+      {
+       "id": "key",
+       "text": "Name of the text",
+       "type": "text",
+       "required": true
+      },
+      {
+       "id": "value",
+       "text": "Your words",
+       "type": "long_text",
+       "required": true
+      }
+     ],
+     "most": 60,
+     "required": false,
+     "more": true
+    }
+   ],
+   "examples": []
+  },
+  {
+   "id": "catalogue",
+   "name": "Catalogue with orders",
+   "about": "Your things or services with pictures, prices and search. Visitors can order or ask for them, and you see the orders in a private list. Nothing is paid inside the app.",
+   "kind": "app",
+   "needs": [],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "title",
+     "text": "What is the title of the catalogue?",
+     "type": "text",
+     "limit": 120,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "intro",
+     "text": "What should visitors read first?",
+     "type": "long_text",
+     "example": "Everything is made by hand. Order here and collect it in the shop.",
+     "limit": 600,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "items",
+     "text": "What do you offer?",
+     "type": "table",
+     "help": "You add pictures and change everything later on the page of the owner.",
+     "columns": [
+      {
+       "id": "name",
+       "text": "Name",
+       "type": "text",
+       "limit": 120,
+       "required": true
+      },
+      {
+       "id": "price",
+       "text": "Price (empty: on request)",
+       "type": "number",
+       "min": 0,
+       "max": 1000000000
+      },
+      {
+       "id": "kind",
+       "text": "Kind",
+       "type": "text",
+       "limit": 60
+      },
+      {
+       "id": "text",
+       "text": "Description",
+       "type": "long_text",
+       "limit": 4000
+      }
+     ],
+     "least": 0,
+     "most": 300,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "currency",
+     "text": "Currency",
+     "type": "text",
+     "example": "€, $, DH",
+     "limit": 8,
+     "required": false,
+     "more": false,
+     "default": "€"
+    },
+    {
+     "id": "orders",
+     "text": "Can visitors order or ask for something?",
+     "type": "yes_no",
+     "required": false,
+     "more": false,
+     "default": true
+    },
+    {
+     "id": "decimals",
+     "text": "Do prices have cents?",
+     "type": "yes_no",
+     "required": false,
+     "more": true,
+     "default": true
+    },
+    {
+     "id": "button",
+     "text": "Words on the order button",
+     "type": "text",
+     "example": "Ask for it",
+     "limit": 40,
+     "required": false,
+     "more": true,
+     "default": "Order"
+    },
+    {
+     "id": "thanks",
+     "text": "What do people read after they ordered?",
+     "type": "long_text",
+     "required": false,
+     "more": true,
+     "default": "We have your order and will contact you."
+    },
+    {
+     "id": "language",
+     "text": "In which language are its texts?",
+     "type": "language",
+     "help": "The menus and buttons are ready in English, Arabic, French, Spanish and German. In another language you see them in English and can change them below.",
+     "required": false,
+     "more": false,
+     "default": "en",
+     "choices": [
+      {
+       "id": "en",
+       "text": "English"
+      },
+      {
+       "id": "ar",
+       "text": "العربية"
+      },
+      {
+       "id": "fr",
+       "text": "Français"
+      },
+      {
+       "id": "es",
+       "text": "Español"
+      },
+      {
+       "id": "de",
+       "text": "Deutsch"
+      },
+      {
+       "id": "",
+       "text": "Another language"
+      }
+     ]
+    },
+    {
+     "id": "colour",
+     "text": "Which colour should it have?",
+     "type": "colour",
+     "required": false,
+     "more": true,
+     "default": "#2f6f5e"
+    },
+    {
+     "id": "foot",
+     "text": "A line at the bottom of every page",
+     "type": "text",
+     "example": "Open every day from 9 to 17",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "texts",
+     "text": "Your own words for menus and buttons",
+     "type": "table",
+     "help": "The name of a text is found in the file words.json of the app. For most people nothing is needed here.",
+     "columns": [
+      {
+       "id": "key",
+       "text": "Name of the text",
+       "type": "text",
+       "required": true
+      },
+      {
+       "id": "value",
+       "text": "Your words",
+       "type": "long_text",
+       "required": true
+      }
+     ],
+     "most": 60,
+     "required": false,
+     "more": true
+    }
+   ],
+   "examples": []
+  },
+  {
+   "id": "collect",
+   "name": "Form with a private list",
+   "about": "People fill in a form: bookings, sign-ups, orders, questions or anything else. You see everything in a private list with search, states and notes, and can download it as a table.",
+   "kind": "app",
+   "needs": [],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "title",
+     "text": "What is the heading of the form?",
+     "type": "text",
+     "limit": 120,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "intro",
+     "text": "What should people know before they fill it in?",
+     "type": "long_text",
+     "example": "Choose a day and a time. We confirm every booking.",
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "fields",
+     "text": "What do you want to ask?",
+     "type": "table",
+     "columns": [
+      {
+       "id": "label",
+       "text": "Question",
+       "type": "text",
+       "limit": 120,
+       "required": true
+      },
+      {
+       "id": "type",
+       "text": "Kind of answer",
+       "type": "choice",
+       "default": "text",
+       "choices": [
+        {
+         "id": "text",
+         "text": "Short text"
+        },
+        {
+         "id": "long_text",
+         "text": "Long text"
+        },
+        {
+         "id": "email",
+         "text": "Email"
+        },
+        {
+         "id": "phone",
+         "text": "Phone number"
+        },
+        {
+         "id": "number",
+         "text": "Number"
+        },
+        {
+         "id": "date",
+         "text": "Day"
+        },
+        {
+         "id": "time",
+         "text": "Time"
+        },
+        {
+         "id": "choice",
+         "text": "One of several choices"
+        },
+        {
+         "id": "yes_no",
+         "text": "Yes or no"
+        }
+       ]
+      },
+      {
+       "id": "choices",
+       "text": "The choices, separated by commas",
+       "type": "list",
+       "limit": 120
+      },
+      {
+       "id": "required",
+       "text": "Must be answered",
+       "type": "yes_no",
+       "default": false
+      }
+     ],
+     "least": 1,
+     "most": 40,
+     "required": false,
+     "more": false,
+     "default": [
+      {
+       "label": "Your name",
+       "type": "text",
+       "required": true
+      },
+      {
+       "label": "Email",
+       "type": "email",
+       "required": true
+      },
+      {
+       "label": "Message",
+       "type": "long_text",
+       "required": true
+      }
+     ]
+    },
+    {
+     "id": "places",
+     "text": "How many people can choose the same time? (0 means no limit)",
+     "type": "number",
+     "help": "Only used when the form asks for a day or a time.",
+     "min": 0,
+     "max": 100000,
+     "required": false,
+     "more": true,
+     "default": 0
+    },
+    {
+     "id": "first_time",
+     "text": "First time that can be chosen",
+     "type": "time",
+     "help": "Leave both times empty to allow every time.",
+     "example": "09:00",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "last_time",
+     "text": "Last time that can be chosen",
+     "type": "time",
+     "example": "17:00",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "minutes",
+     "text": "Minutes from one time to the next",
+     "type": "number",
+     "min": 5,
+     "max": 720,
+     "required": false,
+     "more": true,
+     "default": 30
+    },
+    {
+     "id": "closed_days",
+     "text": "Days that cannot be chosen",
+     "type": "choices",
+     "choices": [
+      {
+       "id": "mon",
+       "text": "Monday"
+      },
+      {
+       "id": "tue",
+       "text": "Tuesday"
+      },
+      {
+       "id": "wed",
+       "text": "Wednesday"
+      },
+      {
+       "id": "thu",
+       "text": "Thursday"
+      },
+      {
+       "id": "fri",
+       "text": "Friday"
+      },
+      {
+       "id": "sat",
+       "text": "Saturday"
+      },
+      {
+       "id": "sun",
+       "text": "Sunday"
+      }
+     ],
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "states",
+     "text": "Which states can an entry have? The first one is for new entries.",
+     "type": "lines",
+     "least": 1,
+     "most": 12,
+     "limit": 40,
+     "required": false,
+     "more": true,
+     "default": [
+      "New",
+      "Done",
+      "Cancelled"
+     ]
+    },
+    {
+     "id": "free_state",
+     "text": "Which state gives a time free again?",
+     "type": "text",
+     "limit": 40,
+     "required": false,
+     "more": true,
+     "default": "Cancelled"
+    },
+    {
+     "id": "button",
+     "text": "Words on the button",
+     "type": "text",
+     "limit": 40,
+     "required": false,
+     "more": true,
+     "default": "Send"
+    },
+    {
+     "id": "thanks",
+     "text": "What do people read after they sent it?",
+     "type": "long_text",
+     "required": false,
+     "more": true,
+     "default": "We have received it and will get back to you."
+    },
+    {
+     "id": "notice",
+     "text": "A small note below the form",
+     "type": "long_text",
+     "example": "We use your data only for this booking and delete it afterwards.",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "language",
+     "text": "In which language are its texts?",
+     "type": "language",
+     "help": "The menus and buttons are ready in English, Arabic, French, Spanish and German. In another language you see them in English and can change them below.",
+     "required": false,
+     "more": false,
+     "default": "en",
+     "choices": [
+      {
+       "id": "en",
+       "text": "English"
+      },
+      {
+       "id": "ar",
+       "text": "العربية"
+      },
+      {
+       "id": "fr",
+       "text": "Français"
+      },
+      {
+       "id": "es",
+       "text": "Español"
+      },
+      {
+       "id": "de",
+       "text": "Deutsch"
+      },
+      {
+       "id": "",
+       "text": "Another language"
+      }
+     ]
+    },
+    {
+     "id": "colour",
+     "text": "Which colour should it have?",
+     "type": "colour",
+     "required": false,
+     "more": true,
+     "default": "#2f6f5e"
+    },
+    {
+     "id": "foot",
+     "text": "A line at the bottom of every page",
+     "type": "text",
+     "example": "Open every day from 9 to 17",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "texts",
+     "text": "Your own words for menus and buttons",
+     "type": "table",
+     "help": "The name of a text is found in the file words.json of the app. For most people nothing is needed here.",
+     "columns": [
+      {
+       "id": "key",
+       "text": "Name of the text",
+       "type": "text",
+       "required": true
+      },
+      {
+       "id": "value",
+       "text": "Your words",
+       "type": "long_text",
+       "required": true
+      }
+     ],
+     "most": 60,
+     "required": false,
+     "more": true
+    }
+   ],
+   "examples": [
+    {
+     "id": "booking",
+     "text": "Bookings with a day and a time"
+    },
+    {
+     "id": "sign-up",
+     "text": "Sign-ups for an event or a course"
+    },
+    {
+     "id": "request",
+     "text": "Questions and complaints"
+    }
+   ]
+  },
+  {
+   "id": "quiz",
+   "name": "Quiz or survey",
+   "about": "Questions with answers to choose or to write. A quiz shows the points and the right answers. A survey collects opinions. You see all results with bars and can download them.",
+   "kind": "app",
+   "needs": [],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "kind",
+     "text": "What should it be?",
+     "type": "choice",
+     "choices": [
+      {
+       "id": "quiz",
+       "text": "A quiz with right answers and points"
+      },
+      {
+       "id": "survey",
+       "text": "A survey that asks for opinions"
+      }
+     ],
+     "required": false,
+     "more": false,
+     "default": "quiz"
+    },
+    {
+     "id": "title",
+     "text": "What is the title?",
+     "type": "text",
+     "limit": 120,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "intro",
+     "text": "What should people read first?",
+     "type": "long_text",
+     "example": "Ten questions about trees. It takes three minutes.",
+     "limit": 1000,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "questions",
+     "text": "Your questions",
+     "type": "table",
+     "columns": [
+      {
+       "id": "question",
+       "text": "Question",
+       "type": "text",
+       "limit": 300,
+       "required": true
+      },
+      {
+       "id": "answers",
+       "text": "Answers to choose from, separated by commas (empty: people write their own)",
+       "type": "list",
+       "limit": 200
+      },
+      {
+       "id": "right",
+       "text": "The right answer (only for a quiz)",
+       "type": "text",
+       "limit": 200
+      },
+      {
+       "id": "note",
+       "text": "Explanation, shown with the result",
+       "type": "long_text",
+       "limit": 1000
+      },
+      {
+       "id": "required",
+       "text": "Must be answered",
+       "type": "yes_no",
+       "default": true
+      }
+     ],
+     "least": 1,
+     "most": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "ask_name",
+     "text": "Should people write their name?",
+     "type": "yes_no",
+     "required": false,
+     "more": false,
+     "default": false
+    },
+    {
+     "id": "show_results",
+     "text": "May people see what others answered after a survey?",
+     "type": "yes_no",
+     "when": {
+      "question": "kind",
+      "is": "survey"
+     },
+     "required": false,
+     "more": true,
+     "default": false
+    },
+    {
+     "id": "button",
+     "text": "Words on the button",
+     "type": "text",
+     "limit": 40,
+     "required": false,
+     "more": true,
+     "default": "Finish"
+    },
+    {
+     "id": "thanks",
+     "text": "What do people read after a survey?",
+     "type": "long_text",
+     "when": {
+      "question": "kind",
+      "is": "survey"
+     },
+     "required": false,
+     "more": true,
+     "default": "Your answers are saved."
+    },
+    {
+     "id": "text_good",
+     "text": "Text for a very good result",
+     "type": "text",
+     "limit": 200,
+     "when": {
+      "question": "kind",
+      "is": "quiz"
+     },
+     "required": false,
+     "more": true,
+     "default": "Very well done!"
+    },
+    {
+     "id": "text_middle",
+     "text": "Text for a good result",
+     "type": "text",
+     "limit": 200,
+     "when": {
+      "question": "kind",
+      "is": "quiz"
+     },
+     "required": false,
+     "more": true,
+     "default": "Good, you know a lot already."
+    },
+    {
+     "id": "text_low",
+     "text": "Text for a low result",
+     "type": "text",
+     "limit": 200,
+     "when": {
+      "question": "kind",
+      "is": "quiz"
+     },
+     "required": false,
+     "more": true,
+     "default": "Not yet. Have another try!"
+    },
+    {
+     "id": "language",
+     "text": "In which language are its texts?",
+     "type": "language",
+     "help": "The menus and buttons are ready in English, Arabic, French, Spanish and German. In another language you see them in English and can change them below.",
+     "required": false,
+     "more": false,
+     "default": "en",
+     "choices": [
+      {
+       "id": "en",
+       "text": "English"
+      },
+      {
+       "id": "ar",
+       "text": "العربية"
+      },
+      {
+       "id": "fr",
+       "text": "Français"
+      },
+      {
+       "id": "es",
+       "text": "Español"
+      },
+      {
+       "id": "de",
+       "text": "Deutsch"
+      },
+      {
+       "id": "",
+       "text": "Another language"
+      }
+     ]
+    },
+    {
+     "id": "colour",
+     "text": "Which colour should it have?",
+     "type": "colour",
+     "required": false,
+     "more": true,
+     "default": "#2f6f5e"
+    },
+    {
+     "id": "foot",
+     "text": "A line at the bottom of every page",
+     "type": "text",
+     "example": "Open every day from 9 to 17",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "texts",
+     "text": "Your own words for menus and buttons",
+     "type": "table",
+     "help": "The name of a text is found in the file words.json of the app. For most people nothing is needed here.",
+     "columns": [
+      {
+       "id": "key",
+       "text": "Name of the text",
+       "type": "text",
+       "required": true
+      },
+      {
+       "id": "value",
+       "text": "Your words",
+       "type": "long_text",
+       "required": true
+      }
+     ],
+     "most": 60,
+     "required": false,
+     "more": true
+    }
+   ],
+   "examples": [
+    {
+     "id": "survey",
+     "text": "A survey"
+    }
+   ]
+  },
+  {
+   "id": "small-api",
+   "name": "Data service for other programs",
+   "about": "A small web service (JSON API) that stores records and gives them to other programs and to your lines. It describes itself with an OpenAPI document, so Lynewright can connect it.",
+   "kind": "app",
+   "needs": [],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "title",
+     "text": "What is the title?",
+     "type": "text",
+     "limit": 120,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "intro",
+     "text": "What is it for?",
+     "type": "long_text",
+     "limit": 1000,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "thing",
+     "text": "What does it store? One word in English letters.",
+     "type": "text",
+     "example": "products",
+     "limit": 40,
+     "required": false,
+     "more": false,
+     "default": "items"
+    },
+    {
+     "id": "fields",
+     "text": "What belongs to each record?",
+     "type": "table",
+     "columns": [
+      {
+       "id": "name",
+       "text": "Name in English letters",
+       "type": "text",
+       "limit": 40,
+       "required": true
+      },
+      {
+       "id": "type",
+       "text": "Kind",
+       "type": "choice",
+       "default": "text",
+       "choices": [
+        {
+         "id": "text",
+         "text": "Text"
+        },
+        {
+         "id": "number",
+         "text": "Number"
+        },
+        {
+         "id": "yes_no",
+         "text": "Yes or no"
+        },
+        {
+         "id": "date",
+         "text": "Day"
+        }
+       ]
+      },
+      {
+       "id": "required",
+       "text": "Always needed",
+       "type": "yes_no",
+       "default": false
+      },
+      {
+       "id": "about",
+       "text": "Meaning",
+       "type": "text",
+       "limit": 300
+      },
+      {
+       "id": "example",
+       "text": "Example",
+       "type": "text",
+       "limit": 200
+      }
+     ],
+     "least": 1,
+     "most": 40,
+     "required": false,
+     "more": false,
+     "default": [
+      {
+       "name": "name",
+       "type": "text",
+       "required": true
+      },
+      {
+       "name": "note",
+       "type": "text",
+       "required": false
+      }
+     ]
+    },
+    {
+     "id": "key_for",
+     "text": "When does a program need a key?",
+     "type": "choice",
+     "choices": [
+      {
+       "id": "all",
+       "text": "Always"
+      },
+      {
+       "id": "write",
+       "text": "Only to change something. Everyone who can open it may read."
+      },
+      {
+       "id": "none",
+       "text": "Never"
+      }
+     ],
+     "required": false,
+     "more": false,
+     "default": "all"
+    },
+    {
+     "id": "language",
+     "text": "In which language are its texts?",
+     "type": "language",
+     "help": "The menus and buttons are ready in English, Arabic, French, Spanish and German. In another language you see them in English and can change them below.",
+     "required": false,
+     "more": false,
+     "default": "en",
+     "choices": [
+      {
+       "id": "en",
+       "text": "English"
+      },
+      {
+       "id": "ar",
+       "text": "العربية"
+      },
+      {
+       "id": "fr",
+       "text": "Français"
+      },
+      {
+       "id": "es",
+       "text": "Español"
+      },
+      {
+       "id": "de",
+       "text": "Deutsch"
+      },
+      {
+       "id": "",
+       "text": "Another language"
+      }
+     ]
+    },
+    {
+     "id": "colour",
+     "text": "Which colour should it have?",
+     "type": "colour",
+     "required": false,
+     "more": true,
+     "default": "#2f6f5e"
+    },
+    {
+     "id": "foot",
+     "text": "A line at the bottom of every page",
+     "type": "text",
+     "example": "Open every day from 9 to 17",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "texts",
+     "text": "Your own words for menus and buttons",
+     "type": "table",
+     "help": "The name of a text is found in the file words.json of the app. For most people nothing is needed here.",
+     "columns": [
+      {
+       "id": "key",
+       "text": "Name of the text",
+       "type": "text",
+       "required": true
+      },
+      {
+       "id": "value",
+       "text": "Your words",
+       "type": "long_text",
+       "required": true
+      }
+     ],
+     "most": 60,
+     "required": false,
+     "more": true
+    }
+   ],
+   "examples": []
+  },
+  {
+   "id": "tracker",
+   "name": "Tracker with charts",
+   "about": "Your own numbers over time: stock, money, weight, sport, habits. Add a number in seconds and see charts, sums, goals and warnings. Everything is private.",
+   "kind": "app",
+   "needs": [],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "title",
+     "text": "What is the heading?",
+     "type": "text",
+     "limit": 120,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "way",
+     "text": "How do the numbers belong together?",
+     "type": "choice",
+     "choices": [
+      {
+       "id": "latest",
+       "text": "The newest number counts, for example a weight or a temperature"
+      },
+      {
+       "id": "add",
+       "text": "Add and take away: the total counts, for example a stock"
+      },
+      {
+       "id": "sum",
+       "text": "The sum over a time counts, for example money spent or hours of sport"
+      }
+     ],
+     "required": false,
+     "more": false,
+     "default": "latest"
+    },
+    {
+     "id": "things",
+     "text": "What do you want to follow?",
+     "type": "table",
+     "help": "You can add more at any time in the app.",
+     "columns": [
+      {
+       "id": "name",
+       "text": "Name",
+       "type": "text",
+       "limit": 80,
+       "required": true
+      },
+      {
+       "id": "unit",
+       "text": "Unit",
+       "type": "text",
+       "limit": 20
+      },
+      {
+       "id": "low",
+       "text": "Warn me at",
+       "type": "number"
+      },
+      {
+       "id": "goal",
+       "text": "Goal",
+       "type": "number"
+      }
+     ],
+     "least": 0,
+     "most": 200,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "thing_word",
+     "text": "What is one of them called?",
+     "type": "text",
+     "example": "Product",
+     "limit": 40,
+     "required": false,
+     "more": true,
+     "default": "Item"
+    },
+    {
+     "id": "things_word",
+     "text": "What are several of them called?",
+     "type": "text",
+     "example": "Products",
+     "limit": 40,
+     "required": false,
+     "more": true,
+     "default": "Items"
+    },
+    {
+     "id": "language",
+     "text": "In which language are its texts?",
+     "type": "language",
+     "help": "The menus and buttons are ready in English, Arabic, French, Spanish and German. In another language you see them in English and can change them below.",
+     "required": false,
+     "more": false,
+     "default": "en",
+     "choices": [
+      {
+       "id": "en",
+       "text": "English"
+      },
+      {
+       "id": "ar",
+       "text": "العربية"
+      },
+      {
+       "id": "fr",
+       "text": "Français"
+      },
+      {
+       "id": "es",
+       "text": "Español"
+      },
+      {
+       "id": "de",
+       "text": "Deutsch"
+      },
+      {
+       "id": "",
+       "text": "Another language"
+      }
+     ]
+    },
+    {
+     "id": "colour",
+     "text": "Which colour should it have?",
+     "type": "colour",
+     "required": false,
+     "more": true,
+     "default": "#2f6f5e"
+    },
+    {
+     "id": "foot",
+     "text": "A line at the bottom of every page",
+     "type": "text",
+     "example": "Open every day from 9 to 17",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "texts",
+     "text": "Your own words for menus and buttons",
+     "type": "table",
+     "help": "The name of a text is found in the file words.json of the app. For most people nothing is needed here.",
+     "columns": [
+      {
+       "id": "key",
+       "text": "Name of the text",
+       "type": "text",
+       "required": true
+      },
+      {
+       "id": "value",
+       "text": "Your words",
+       "type": "long_text",
+       "required": true
+      }
+     ],
+     "most": 60,
+     "required": false,
+     "more": true
+    }
+   ],
+   "examples": [
+    {
+     "id": "stock",
+     "text": "A stock with warnings"
+    },
+    {
+     "id": "money",
+     "text": "Money that is spent"
+    },
+    {
+     "id": "habit",
+     "text": "Habits and sport"
+    }
+   ]
+  },
+  {
+   "id": "website",
+   "name": "Website",
+   "about": "A website with a front page and as many more pages as you like. You change its texts and pictures later in the browser, without building it again.",
+   "kind": "app",
+   "needs": [],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "title",
+     "text": "What is the big title of the front page?",
+     "type": "text",
+     "example": "Fresh bread every morning",
+     "limit": 120,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "intro",
+     "text": "What is it about, in one or two sentences?",
+     "type": "long_text",
+     "example": "We bake bread and cakes by hand, just around the corner.",
+     "limit": 600,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "parts",
+     "text": "Which parts does it have?",
+     "type": "table",
+     "help": "An empty line starts a new paragraph. You can change all of this later on the page of the owner.",
+     "columns": [
+      {
+       "id": "title",
+       "text": "Heading",
+       "type": "text",
+       "limit": 120,
+       "required": true
+      },
+      {
+       "id": "text",
+       "text": "Text",
+       "type": "long_text",
+       "limit": 20000
+      },
+      {
+       "id": "style",
+       "text": "Look",
+       "type": "choice",
+       "default": "text",
+       "choices": [
+        {
+         "id": "text",
+         "text": "Text"
+        },
+        {
+         "id": "boxes",
+         "text": "Boxes: each paragraph is a box, its first line is the heading"
+        }
+       ]
+      },
+      {
+       "id": "own_page",
+       "text": "On its own page",
+       "type": "yes_no",
+       "default": false
+      }
+     ],
+     "least": 1,
+     "most": 30,
+     "required": false,
+     "more": false,
+     "default": [
+      {
+       "title": "About us",
+       "text": "Write here who you are and what matters to you.",
+       "style": "text",
+       "own_page": true
+      },
+      {
+       "title": "What we offer",
+       "text": "First offer\nA short sentence about it.\n\nSecond offer\nA short sentence about it.\n\nThird offer\nA short sentence about it.",
+       "style": "boxes",
+       "own_page": false
+      }
+     ]
+    },
+    {
+     "id": "address",
+     "text": "Address",
+     "type": "text",
+     "example": "12 Garden Street",
+     "limit": 200,
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "hours",
+     "text": "Opening hours",
+     "type": "text",
+     "example": "Monday to Saturday, 9 to 17",
+     "limit": 200,
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "phone",
+     "text": "Phone number",
+     "type": "text",
+     "limit": 40,
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "email",
+     "text": "Email address",
+     "type": "text",
+     "limit": 200,
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "button_text",
+     "text": "Words on the big button",
+     "type": "text",
+     "limit": 40,
+     "required": false,
+     "more": true,
+     "default": "Contact"
+    },
+    {
+     "id": "button_link",
+     "text": "Where the button leads",
+     "type": "url",
+     "help": "Empty: to your contact details at the bottom of the page.",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "language",
+     "text": "In which language are its texts?",
+     "type": "language",
+     "help": "The menus and buttons are ready in English, Arabic, French, Spanish and German. In another language you see them in English and can change them below.",
+     "required": false,
+     "more": false,
+     "default": "en",
+     "choices": [
+      {
+       "id": "en",
+       "text": "English"
+      },
+      {
+       "id": "ar",
+       "text": "العربية"
+      },
+      {
+       "id": "fr",
+       "text": "Français"
+      },
+      {
+       "id": "es",
+       "text": "Español"
+      },
+      {
+       "id": "de",
+       "text": "Deutsch"
+      },
+      {
+       "id": "",
+       "text": "Another language"
+      }
+     ]
+    },
+    {
+     "id": "colour",
+     "text": "Which colour should it have?",
+     "type": "colour",
+     "required": false,
+     "more": true,
+     "default": "#2f6f5e"
+    },
+    {
+     "id": "foot",
+     "text": "A line at the bottom of every page",
+     "type": "text",
+     "example": "Open every day from 9 to 17",
+     "required": false,
+     "more": true
+    },
+    {
+     "id": "texts",
+     "text": "Your own words for menus and buttons",
+     "type": "table",
+     "help": "The name of a text is found in the file words.json of the app. For most people nothing is needed here.",
+     "columns": [
+      {
+       "id": "key",
+       "text": "Name of the text",
+       "type": "text",
+       "required": true
+      },
+      {
+       "id": "value",
+       "text": "Your words",
+       "type": "long_text",
+       "required": true
+      }
+     ],
+     "most": 60,
+     "required": false,
+     "more": true
+    }
+   ],
+   "examples": []
+  }
+ ],
+ "lines": [
+  {
+   "id": "check-list",
+   "name": "List to check and approve",
+   "about": "Lynewright shows you a list on the days you choose and waits until you have looked at it. You approve or refuse it, and the answer is kept. It needs no AI and no other integration.",
+   "kind": "line",
+   "needs": [],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "points",
+     "text": "What must be checked?",
+     "type": "lines",
+     "help": "One point in each line.",
+     "example": "Emergency exit is free",
+     "least": 1,
+     "most": 50,
+     "limit": 300,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "days",
+     "text": "On which days?",
+     "type": "choices",
+     "choices": [
+      {
+       "id": "mon",
+       "text": "Monday"
+      },
+      {
+       "id": "tue",
+       "text": "Tuesday"
+      },
+      {
+       "id": "wed",
+       "text": "Wednesday"
+      },
+      {
+       "id": "thu",
+       "text": "Thursday"
+      },
+      {
+       "id": "fri",
+       "text": "Friday"
+      },
+      {
+       "id": "sat",
+       "text": "Saturday"
+      },
+      {
+       "id": "sun",
+       "text": "Sunday"
+      }
+     ],
+     "least": 1,
+     "required": false,
+     "more": false,
+     "default": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+     ]
+    },
+    {
+     "id": "time",
+     "text": "At what time?",
+     "type": "time",
+     "required": false,
+     "more": false,
+     "default": "08:00"
+    },
+    {
+     "id": "timezone",
+     "text": "Time zone",
+     "type": "timezone",
+     "required": false,
+     "more": false,
+     "default": "UTC"
+    }
+   ],
+   "examples": []
+  },
+  {
+   "id": "daily-summary",
+   "name": "Daily summary",
+   "about": "Lynewright reads up to eight public pages every day and sends you one short summary with what matters to you. Each summary uses your AI provider once.",
+   "kind": "line",
+   "needs": [
+    {
+     "contract": "lynewright.tools.workspace",
+     "operation": "fetch_pages",
+     "text": "The integration \"Workspace tools\" (reads web pages)",
+     "where": "/integrations"
+    },
+    {
+     "contract": "lynewright.ai.writer",
+     "operation": "generate_json",
+     "text": "The integration \"AI writer\" and an AI provider",
+     "where": "/integrations"
+    }
+   ],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "urls",
+     "text": "Which pages should be read?",
+     "type": "lines",
+     "help": "One address in each line, at most eight. They must open without signing in.",
+     "example": "https://www.example.com/news",
+     "least": 1,
+     "most": 8,
+     "limit": 2000,
+     "of": "url",
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "about",
+     "text": "What matters to you?",
+     "type": "long_text",
+     "example": "Everything about new cycle paths in our town",
+     "limit": 600,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "time",
+     "text": "At what time each day?",
+     "type": "time",
+     "required": false,
+     "more": false,
+     "default": "07:00"
+    },
+    {
+     "id": "timezone",
+     "text": "Time zone",
+     "type": "timezone",
+     "required": false,
+     "more": false,
+     "default": "UTC"
+    }
+   ],
+   "examples": []
+  },
+  {
+   "id": "watch-numbers",
+   "name": "Watch a public list of numbers",
+   "about": "Lynewright reads a public data address (JSON) and sends you a message when a number is above or below your limit. It needs no AI.",
+   "kind": "line",
+   "needs": [
+    {
+     "contract": "lynewright.tools.json_feed",
+     "operation": "fetch_json",
+     "text": "The integration \"JSON feed reader\"",
+     "where": "/integrations"
+    }
+   ],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "url",
+     "text": "What is the address of the data?",
+     "type": "url",
+     "help": "A public address that gives JSON.",
+     "example": "https://data.example.com/readings.json",
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "list",
+     "text": "Where is the list in the data?",
+     "type": "text",
+     "help": "Empty when the data is the list itself.",
+     "example": "result.readings",
+     "limit": 200,
+     "required": false,
+     "more": false
+    },
+    {
+     "id": "label",
+     "text": "Which field is the name?",
+     "type": "text",
+     "example": "station",
+     "limit": 120,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "number",
+     "text": "Which field is the number?",
+     "type": "text",
+     "example": "level",
+     "limit": 120,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "sign",
+     "text": "When do you want a message?",
+     "type": "choice",
+     "choices": [
+      {
+       "id": ">",
+       "text": "When the number is above my limit"
+      },
+      {
+       "id": "<",
+       "text": "When the number is below my limit"
+      }
+     ],
+     "required": false,
+     "more": false,
+     "default": ">"
+    },
+    {
+     "id": "limit",
+     "text": "What is your limit?",
+     "type": "number",
+     "example": "10",
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "hours",
+     "text": "How many hours between two looks?",
+     "type": "number",
+     "min": 1,
+     "max": 168,
+     "required": false,
+     "more": false,
+     "default": 24
+    }
+   ],
+   "examples": []
+  },
+  {
+   "id": "watch-page",
+   "name": "Watch a web page and tell me",
+   "about": "Lynewright reads a public web page every day and sends you a message only when the thing you care about has changed. Each look uses your AI provider once.",
+   "kind": "line",
+   "needs": [
+    {
+     "contract": "lynewright.tools.workspace",
+     "operation": "fetch_pages",
+     "text": "The integration \"Workspace tools\" (reads web pages)",
+     "where": "/integrations"
+    },
+    {
+     "contract": "lynewright.ai.writer",
+     "operation": "generate_json",
+     "text": "The integration \"AI writer\" and an AI provider",
+     "where": "/integrations"
+    }
+   ],
+   "questions": [
+    {
+     "id": "name",
+     "text": "What is it called?",
+     "type": "text",
+     "example": "Garden club",
+     "limit": 60,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "url",
+     "text": "Which page should be watched?",
+     "type": "url",
+     "help": "A public page that opens without signing in.",
+     "example": "https://www.example.com/news",
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "about",
+     "text": "What do you want to know about it?",
+     "type": "long_text",
+     "example": "Is a new course announced?",
+     "limit": 600,
+     "required": true,
+     "more": false
+    },
+    {
+     "id": "time",
+     "text": "At what time each day?",
+     "type": "time",
+     "required": false,
+     "more": false,
+     "default": "07:00"
+    },
+    {
+     "id": "timezone",
+     "text": "Time zone",
+     "type": "timezone",
+     "required": false,
+     "more": false,
+     "default": "UTC"
+    }
+   ],
+   "examples": []
+  }
+ ]
+}

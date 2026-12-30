@@ -51,7 +51,7 @@ async function type(find: () => Box, text: string): Promise<void> {
 
 const labelled = (text: string, nth = 0) => () => {
   const label = [...host.querySelectorAll("label")].filter((item) => item.textContent?.startsWith(text))[nth];
-  return label.querySelector<Box>("input, textarea")!;
+  return document.getElementById(label.htmlFor) as Box;
 };
 
 async function openEditor(lineId: string): Promise<void> {
@@ -112,10 +112,10 @@ it("keeps the id of a saved line locked", async () => {
   expect(labelled("Line id")().disabled).toBe(true);
 });
 
-it("keeps the cursor in a stage's id and message", async () => {
+it("keeps the cursor in a step's id and message", async () => {
   await openEditor("demo-line");
-  await type(labelled("Stage id"), "-two");
-  expect(labelled("Stage id")().value).toBe("send-two");
+  await type(labelled("Step id"), "-two");
+  expect(labelled("Step id")().value).toBe("send-two");
   await type(labelled("Message"), "It is done");
   expect(labelled("Message")().value).toBe("It is done");
 });

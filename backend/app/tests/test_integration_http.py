@@ -56,7 +56,7 @@ def adapter_setup() -> tuple[IntegrationHTTPAdapter, IntegrationSDKFactory, Clie
     connections = ConnectionProfileService(store, registry=integrations, credentials=credentials, endpoint_validator=fake.validate_public_url)
     connections.create(
         "lynewright.integration.http-mock", connection_id="primary", name="Primary", endpoint_url="https://api.example.test",
-        credential_refs=["http.primary"],
+        credential_refs=["http.primary"], server_admin=True,
     )
     clients = ClientAuthorizationService(store)
     factory = IntegrationSDKFactory(store, authorization=authorization, connections=connections, http=fake)

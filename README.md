@@ -30,7 +30,20 @@ https://github.com/user-attachments/assets/245ce966-892c-4483-9f6f-133877fdfbc4
 curl -fsSL https://raw.githubusercontent.com/mo1st/Lynewright/main/install.sh | sh
 ```
 
-It works on Linux, macOS and Windows (inside WSL) with Git and Docker or Podman. You can read the [installer](install.sh) first. It makes a private admin password, starts everything on your own machine and prints the address. [Get started](docs/getting-started.md) goes on from there, step by step. No account, no cloud and no AI key are needed.
+It works on Linux, macOS and Windows (inside WSL) with Git and Docker or Podman. If you do not use a terminal, there is a [file to double-click](installers/README.md) for Windows and a file with one short Terminal line for the Mac; both are new, so tell us when something goes wrong. You can read the [installer](install.sh) first. It makes a private admin password, starts everything on your own machine and prints the address. [Get started](docs/getting-started.md) goes on from there, step by step. No account, no cloud and no AI key are needed.
+
+## From an idea to a working app
+
+Write one sentence, for example *"Customers can book a time, and I see the bookings"*. Lynewright asks a few questions, shows what you would get, and after your yes it builds the app, starts it and tries it. For common wishes a ready-made app is used, and no AI is needed.
+
+| | What you get |
+|---|---|
+| **Projects in many languages** | Paste the address of a GitHub project in Python, JavaScript, Go, Rust, Java, PHP, Ruby or .NET. Lynewright finds out how to build and start it, and shows you the plan first. Another language is one settings file |
+| **Closed off from the start** | Each app runs without rights in its own container, with fixed limits and no internet unless you allow an address. Your yes is tied to the exact source and plan |
+| **Little to write** | The tools of a command-line program, a Python library or a web API are made from its own description, as normal form fields. You look at them and switch them on |
+| **Kept running** | An app that crashes starts again. A new version takes over only when it is healthy; otherwise the old one goes on. You see its state, its log and its older versions |
+
+Apps need one computer with Linux, or Windows with WSL. [Apps](docs/apps.md) shows every step, and also [what does not work](docs/apps.md#what-does-not-work).
 
 ## Many projects, one goal
 
@@ -79,6 +92,7 @@ Two things to know. The app must be able to reach your Lynewright, so it needs a
 
 ## Contents
 
+- [From an idea to a working app](#from-an-idea-to-a-working-app)
 - [Many projects, one goal](#many-projects-one-goal)
 - [Control it from the Gemini or ChatGPT app](#control-it-from-the-gemini-or-chatgpt-app)
 - [How it works](#how-it-works)
@@ -182,13 +196,14 @@ Lynewright has a built-in [MCP](https://modelcontextprotocol.io/) server. That i
 | Reviews | read what waits; decide only where the line allows it |
 | Planning | draft and check a line; create it and switch it on (each with approval); manage [automation rules](docs/automation-rules.md) (changes with approval) |
 | Tools | search GitHub for public projects and inspect one; prepare an API or MCP connection; install signed catalogue entries; build and run supported software (with approval) |
+| Apps | propose an app from a sentence or a GitHub project; read its state and log, start and stop it; build, change or delete it (with approval) |
 | Files | upload and download files; change a separate copy of stored source code |
 | Publishing | publish to connected social accounts, where that is set up |
 | Your server | off by default. Read listed files, logs and services; with [managed mode](docs/vps-control.md) also change listed files and restart listed services (each with approval) |
 
 Each connection has only the permissions you give it. "With approval" means that a person must say yes, in the assistant's own window or on Telegram.
 
-**What it cannot do:** it has no shell and cannot run a command of its own on your server. It cannot manage users or read stored passwords and keys. Building from source is limited to single-package npm projects on a matching Linux worker, with install scripts switched off. Programs without MCP can use the REST [automation plans API](docs/automation-plans-api.md).
+**What it cannot do:** it has no shell and cannot run a command of its own on your server. It cannot manage users or read stored passwords and keys. Apps need a connected computer with Linux or WSL. The older source tools (`source_builds.*`) build only single-package npm projects. Programs without MCP can use the REST [automation plans API](docs/automation-plans-api.md).
 
 ## Make it yours
 
@@ -203,6 +218,7 @@ Each connection has only the permissions you give it. "With approval" means that
 | I want to... | Read |
 |---|---|
 | install it and make my first line | [Get started](docs/getting-started.md) |
+| turn an idea or a GitHub project into a running app | [Apps](docs/apps.md) |
 | see what it does | [Demos](docs/demos.md) |
 | copy a complete line | [Example lines](docs/examples.md) |
 | know every kind of step | [Production lines](docs/lines.md) |
