@@ -14,7 +14,7 @@ esac
 
 # The version that this file belongs to, such as v0.2.0. installers/set-version.sh writes it at a release.
 # Empty: this file comes from the branch main and follows it.
-released='v0.2.0'
+released='v0.2.1'
 newest=${LYNEWRIGHT_INSTALL_NEWEST:-https://github.com/mo1st/Lynewright/releases/latest}
 patience=${LYNEWRIGHT_INSTALL_PATIENCE:-60}
 folder=${LYNEWRIGHT_DIR:-$HOME/lynewright}

@@ -38,7 +38,7 @@ $env:WSL_UTF8 = '1'
 
 # The version that this file belongs to, such as v0.2.0. installers/set-version.sh writes it at a release.
 # Empty: this file comes from the branch main and follows it.
-$Released = 'v0.2.0'
+$Released = 'v0.2.1'
 
 function Get-Value([string]$Name, [string]$Usual) {
     $value = [Environment]::GetEnvironmentVariable($Name)

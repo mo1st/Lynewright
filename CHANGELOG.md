@@ -4,6 +4,10 @@ Changes that users or contributors will notice.
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-31
+
+The [third release](https://github.com/mo1st/Lynewright/releases/tag/v0.2.1). Only a repair, nothing new to learn.
+
 ### Fixed
 
 - Lynewright used more and more of the processor while nothing happened, because its background checks read every finished run and step again and again. On a server with a few hundred runs the idle load fell from about a third of one processor core to about 6 %.
