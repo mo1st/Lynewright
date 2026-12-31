@@ -4,6 +4,11 @@ Changes that users or contributors will notice.
 
 ## Unreleased
 
+### Fixed
+
+- Lynewright used more and more of the processor while nothing happened, because its background checks read every finished run and step again and again. On a server with a few hundred runs the idle load fell from about a third of one processor core to about 6 %.
+- A waiting tool container gets new work at once instead of asking four times a second.
+
 ## 0.2.0 - 2026-12-31
 
 The [second release](https://github.com/mo1st/Lynewright/releases/tag/v0.2.0).

@@ -24,11 +24,19 @@ from app.services.platform_services import (
     PlatformValidationError,
 )
 from app.services.tenant_schema import DEFAULT_TENANT_ID
+from app.services.work_watch import pending_probe
 
 
 RUNNER_HEALTH_SECONDS = 45
 MAX_CLAIM_WAIT_SECONDS = 30
 MAX_RUNNER_ARTIFACT_BYTES = 250_000_000
+# Queued work and a withdrawn token, per runner: what a waiting claim is woken for.
+CLAIM_PROBE = pending_probe(
+    """SELECT t.id AS key,i.id AS token FROM integration_runner_tokens t CROSS JOIN integration_worker_invocations i
+       ON i.tenant_id=t.tenant_id AND i.status='queued' AND i.execution_plane='container' AND i.integration_id=t.integration_id
+       WHERE t.revoked_at IS NULL ORDER BY i.id""",
+    "SELECT id AS key,'revoked' AS token FROM integration_runner_tokens WHERE revoked_at IS NOT NULL",
+)
 
 
 def _contains_media_ref(value: Any, media_id: str) -> bool:

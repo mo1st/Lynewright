@@ -1,6 +1,7 @@
 """Bearer-authenticated HTTP protocol for isolated integration runners."""
 from __future__ import annotations
 
+import asyncio
 import os
 import re
 import secrets
@@ -8,10 +9,11 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
 
 from app.services import integration_host
 from app.services.integration_media_transfer import managed_media_root
-from app.services.integration_runner import IntegrationRunnerService
+from app.services.integration_runner import CLAIM_PROBE, IntegrationRunnerService
 from app.services.integration_worker_invocations import IntegrationWorkerInvocationStore
 from app.services.managed_uploads import write_upload_stream
 from app.services.platform_services import (
@@ -21,6 +23,7 @@ from app.services.platform_services import (
     PlatformStore,
     PlatformValidationError,
 )
+from app.services.work_watch import claim_with_wait, watcher_for
 
 
 router = APIRouter(prefix="/api/runner/v1", tags=["integration-runners"])
@@ -117,9 +120,18 @@ def ready(payload: ReadyRequest, identity: dict[str, str] = Depends(_identity)) 
 
 
 @router.post("/claim")
-def claim(payload: ClaimRequest, identity: dict[str, str] = Depends(_identity)) -> dict[str, Any]:
+async def claim(request: Request, payload: ClaimRequest, identity: dict[str, str] = Depends(_identity)) -> dict[str, Any]:
+    service, loop = _service(identity), asyncio.get_running_loop()
+    deadline = loop.time() + payload.wait_seconds
     try:
-        invocation = _service(identity).claim(identity, wait_seconds=payload.wait_seconds)
+        if watcher_for(service.store) is None:  # No database file to watch: the service looks again and again.
+            return {"invocation": await run_in_threadpool(service.claim, identity, wait_seconds=payload.wait_seconds)}
+        invocation = await claim_with_wait(
+            service.store, probe=CLAIM_PROBE, key=identity["runner_id"], wait_seconds=payload.wait_seconds,
+            claim=lambda: service.claim(identity), disconnected=request.is_disconnected)
+        if invocation is None and loop.time() < deadline:
+            # The wait was refused or cut short. A runner asks again at once, so keep it from spinning.
+            await asyncio.sleep(min(1.0, deadline - loop.time()))
         return {"invocation": invocation}
     except Exception as exc:
         _raise(exc)

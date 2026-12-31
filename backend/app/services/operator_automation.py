@@ -1578,18 +1578,41 @@ class OperatorAutomationService:
             pass
         return {"status": FIRING_DISPATCHED}
 
+    def _failed_starts_not_noted(self, db: sqlite3.Connection) -> list[sqlite3.Row]:
+        """Starts whose run failed afterwards and that have no ``:error`` entry yet.
+
+        The database picks them out. Every start stays ``dispatched`` for good, so
+        reading each run in full here made every tick slower with every start.
+        """
+        found: list[sqlite3.Row] = []
+        for reason, table, key in (("line_action", "line_runs", "id"),
+                                   ("contract_action", "contract_step_runs", "run_key")):
+            try:
+                found += db.execute(
+                    f"""SELECT f.automation_id,f.trigger_identity,f.request_id,f.reason
+                        FROM operator_automation_firings f
+                        JOIN {table} r ON r.tenant_id=f.tenant_id AND r.{key}=f.request_id
+                        WHERE f.tenant_id=? AND f.status=? AND f.reason=? AND f.request_id<>'' AND r.status='failed'
+                          AND NOT EXISTS (SELECT 1 FROM operator_automation_firings e
+                            WHERE e.tenant_id=f.tenant_id AND e.automation_id=f.automation_id
+                              AND e.trigger_identity=substr(f.trigger_identity||':error',1,160))
+                        ORDER BY f.triggered_at,f.id LIMIT 500""",
+                    (self.tenant_id, FIRING_DISPATCHED, reason),
+                ).fetchall()
+            except sqlite3.OperationalError as exc:
+                if "no such table" not in str(exc).lower():
+                    raise  # A missing table only means that no run of this kind was ever started.
+        return found
+
     def _reconcile_action_firings(self) -> None:
         """Surface durable action failures that arrived after dispatch."""
         try:
             from app.services import line_runner
 
             with self._connection() as db:
-                rows = db.execute(
-                    """SELECT automation_id,trigger_identity,request_id,reason FROM operator_automation_firings
-                       WHERE tenant_id=? AND status=? AND reason IN ('contract_action','line_action') AND request_id<>''
-                       ORDER BY triggered_at,id LIMIT 500""",
-                    (self.tenant_id, FIRING_DISPATCHED),
-                ).fetchall()
+                rows = self._failed_starts_not_noted(db)
+            if not rows:
+                return
             automations = {item["id"]: item for item in self.list(enabled=None)}
             for row in rows:
                 automation = automations.get(str(row["automation_id"]))

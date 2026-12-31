@@ -220,6 +220,12 @@ class ContractStepRunStore:
                 );
                 CREATE INDEX IF NOT EXISTS contract_step_runs_ready
                     ON contract_step_runs (tenant_id, status, available_at, created_at);
+                -- The host worker looks for work of every tenant, many times a minute. These two hold
+                -- only the few open steps, so that look never reads the finished ones.
+                CREATE INDEX IF NOT EXISTS contract_step_runs_queued
+                    ON contract_step_runs (available_at, created_at, run_key) WHERE status='queued';
+                CREATE INDEX IF NOT EXISTS contract_step_runs_leased
+                    ON contract_step_runs (lease_expires_at) WHERE status='running';
                 """
             )
             columns = {str(row[1]) for row in db.execute("PRAGMA table_info(contract_step_runs)").fetchall()}
@@ -382,10 +388,13 @@ class ContractStepRunStore:
         now = time.time()
         with self._connection() as db:
             candidate = db.execute(
-                """SELECT tenant_id FROM contract_step_runs WHERE
-                   (status='queued' AND available_at<=?) OR
-                   (status='running' AND lease_expires_at>0 AND lease_expires_at<=?)
-                   ORDER BY available_at,created_at,run_key LIMIT 1""", (now, now),
+                """SELECT tenant_id FROM (
+                     SELECT tenant_id,available_at,created_at,run_key FROM contract_step_runs
+                       WHERE status='queued' AND available_at<=?
+                     UNION ALL
+                     SELECT tenant_id,available_at,created_at,run_key FROM contract_step_runs
+                       WHERE status='running' AND lease_expires_at>0 AND lease_expires_at<=?
+                   ) ORDER BY available_at,created_at,run_key LIMIT 1""", (now, now),
             ).fetchone()
         if candidate is None:
             return None
